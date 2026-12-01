@@ -95,7 +95,10 @@ def main():
             grip=first_clip.locator(".trimHandle.tail").bounding_box()
             x=grip["x"]+grip["width"]/2;y=grip["y"]+grip["height"]/2
             page.mouse.move(x,y);page.mouse.down();page.mouse.move(x-16,y,steps=5);page.mouse.up()
-            assert len(audio(page))<len(initial)
+            trimmed=audio(page)
+            assert len(trimmed)<len(initial)
+            page.click("#undoMix");assert audio(page)==initial
+            page.click("#redoEdit");assert audio(page)==trimmed
             page.click("#undoMix");assert audio(page)==initial
             page.click("#fitTrack")
             assert page.evaluate("document.querySelector('#stripView').scrollWidth<=document.querySelector('#stripView').clientWidth+2")
@@ -240,7 +243,8 @@ def main():
             player = page.locator("audio")
             loop.click()
             page.wait_for_function("document.querySelector('audio').loop")
-            expect(loop).to_have_text("Stop loop")
+            expect(loop).to_have_attribute("aria-pressed","true")
+            expect(loop).to_have_attribute("data-tip","Stop looping this line")
             expect(page.locator("#now")).to_have_text("Looping line 01")
             page.set_viewport_size({"width":360,"height":780})
             expect(loop).to_be_in_viewport()
@@ -248,7 +252,8 @@ def main():
             full.click()
             page.wait_for_function("playingFull && !document.querySelector('audio').paused")
             assert not player.evaluate("a=>a.loop")
-            expect(loop).to_have_text("Loop line")
+            expect(loop).to_have_attribute("aria-pressed","false")
+            expect(full).to_have_accessible_name("Restart full script")
             expect(page.locator("#now")).to_have_text("Full script")
             page.wait_for_function("audibleLine===project.rows[1].id",timeout=15000)
             expect(full).to_be_visible()

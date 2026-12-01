@@ -42,6 +42,7 @@ Choose **Full script → Script voice**. The Bengali CPU presets appear after th
 - **The port is occupied.** Stop the old process in its terminal, or run `python3 studio.py --preset --port 8770`. Each browser origin, including its port, has its own project.
 - **MP3 is disabled.** Install LAME (on macOS, `brew install lame`), confirm `lame --version` in the launching terminal, then restart and reload. WAV needs no external encoder.
 - **The enrollment page or personal voice is unavailable.** Follow [personal voice setup](voices.md). Start the personal server, enable microphone access for localhost, and use the browser profile in which you enrolled.
+- **The reference preview reports a missing worker dependency after updating.** In the checkout, run `.own-venv/bin/python -m pip install -r requirements-personal.txt` and restart the personal server.
 - **A project appears empty.** Open the same browser profile, hostname and port. Private browsing uses separate storage. Download important finished mixes before clearing site data.
 
 ## Test a checkout

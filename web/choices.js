@@ -60,6 +60,12 @@ for (const field of document.querySelectorAll(".choice")) {
       }
       menu.append(item);
     }
+    if (field.classList.contains("voiceChoice") && !document.getElementById("studioNav").hidden) {
+      const manage = document.createElement("button");
+      manage.type="button";manage.tabIndex=-1;manage.setAttribute("role","menuitem");
+      manage.className="manageVoices";manage.textContent="Manage voices…";
+      menu.append(manage);
+    }
   }
   menu.addEventListener("beforetoggle", event => {
     if (event.newState === "open") draw();
@@ -80,6 +86,11 @@ for (const field of document.querySelectorAll(".choice")) {
   menu.addEventListener("click", event => {
     const item = event.target.closest("button");
     if (!item || item.disabled || select.disabled) return;
+    if (item.classList.contains("manageVoices")) {
+      menu.hidePopover();
+      location.hash="voices";
+      return;
+    }
     select.value = item.dataset.value;
     select.dispatchEvent(new Event("change", {bubbles:true}));
     menu.hidePopover();

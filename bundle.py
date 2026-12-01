@@ -9,10 +9,10 @@ FILES = (
     ".gitignore", "requirements.txt", "studio.py", "bundle.py", "audio_export.py", "server.py", "engine.py",
     "neural_voice.py", "personal_server.py", "personal_voice.py", "episode_readings.py",
     "narrate.py", "narration_jobs.py", "Start personal studio.command",
-    "web/index.html", "web/choices.js", "web/controls.css", "web/theme.css", "web/theme.js", "web/desk.css", "web/opening.css", "web/opening.js", "web/style.css", "web/audio.js", "web/editor.js", "web/export.js", "web/export.css",
+    "web/index.html", "web/choices.js", "web/workspace.css", "web/studio-nav.js", "web/editor-history.js", "web/controls.css", "web/theme.css", "web/theme.js", "web/desk.css", "web/opening.css", "web/opening.js", "web/style.css", "web/audio.js", "web/editor.js", "web/export.js", "web/export.css",
     "align_words.py", "web/arranger.js", "web/breaks.js", "web/trim.js", "web/inspector.js", "web/splice.css", "web/cues.js", "web/transport.js", "web/split.js", "web/local-api.html", "web/my-voice.html",
-    "web/my-voice.js", "web/NotoSansBengali-Regular.ttf", "web/FONT-LICENSE.txt",
-    "tests/theme.py", "tests/writing.py", "tests/arranger.py", "tests/opening.py", "tests/workflow.py", "tests/split.cjs", "tests/worker_checks.py",
+    "reference_worker.py", "web/voice-reference.js", "web/voices.css", "web/voice-room.js", "web/my-voice.js", "web/NotoSansBengali-Regular.ttf", "web/FONT-LICENSE.txt",
+    "tests/reference.py", "tests/theme.py", "tests/writing.py", "tests/arranger.py", "tests/opening.py", "tests/workflow.py", "tests/split.cjs", "tests/worker_checks.py",
     "tests/full_script.py", "tests/personal_trial.py", "tests/test_spoken_forms.py",
 )
 

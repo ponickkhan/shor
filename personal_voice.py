@@ -38,6 +38,7 @@ def connection():
     db.execute("CREATE TABLE IF NOT EXISTS profile (id INTEGER PRIMARY KEY CHECK(id=1), audio BLOB, transcript TEXT, created TEXT, digest TEXT, access_hash TEXT)")
     db.execute("CREATE TABLE IF NOT EXISTS episode_ref (owner TEXT PRIMARY KEY, audio BLOB NOT NULL, transcript TEXT NOT NULL)")
     db.execute("CREATE TABLE IF NOT EXISTS api_key (owner TEXT PRIMARY KEY, digest TEXT NOT NULL)")
+    db.execute("CREATE TABLE IF NOT EXISTS narration_ref (owner TEXT PRIMARY KEY, audio BLOB NOT NULL, transcript TEXT NOT NULL, revision TEXT NOT NULL, created TEXT NOT NULL)")
     return db
 
 
@@ -46,6 +47,17 @@ def profile():
         return None
     with connection() as db:
         return db.execute("SELECT audio,transcript FROM profile WHERE id=1").fetchone()
+
+
+def narration_reference():
+    with connection() as db:
+        return db.execute("""SELECT COALESCE(r.audio,p.audio),COALESCE(r.transcript,p.transcript),
+            COALESCE(r.revision,'') FROM profile p LEFT JOIN narration_ref r ON r.owner=p.access_hash""").fetchone()
+
+
+def reference_metadata():
+    with connection() as db:
+        return db.execute("SELECT revision,narration_ref.created FROM narration_ref JOIN profile ON owner=access_hash").fetchone()
 
 
 def has_episode():
@@ -99,6 +111,7 @@ def save(audio, words, token):
 
 def forget():
     with connection() as db:
+        db.execute("DELETE FROM narration_ref")
         db.execute("DELETE FROM episode_ref")
         db.execute("DELETE FROM api_key")
         db.execute("DELETE FROM profile")
@@ -205,7 +218,7 @@ if __name__ == "__main__":
     if mode == "verify":
         print(recognize(sys.stdin.buffer.read()))
     elif mode in ("render","episode"):
-        current = episode_reference() if mode=="episode" else profile()
+        current = episode_reference() if mode=="episode" else narration_reference()
         if current is None:
             raise SystemExit("Enrollment required")
-        sys.stdout.buffer.write(prepare_renderer(current, episode=mode=="episode")(sys.stdin.buffer.read().decode()))
+        sys.stdout.buffer.write(prepare_renderer(current[:2], episode=mode=="episode")(sys.stdin.buffer.read().decode()))

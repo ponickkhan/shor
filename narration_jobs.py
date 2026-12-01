@@ -57,9 +57,9 @@ def info(folder):
     return dict(state,id=folder.name,status_url=url,download_url=url+"/audio.wav")
 
 
-def cached_take(folder, key, text):
+def cached_take(folder, key, text, revision=""):
     reading = episode_readings.cache_input(text) if key == voice.EPISODE else text
-    digest = hashlib.sha256((key + "-v1\n" + reading).encode()).hexdigest()
+    digest = hashlib.sha256((key + "-v1" + revision + "\n" + reading).encode()).hexdigest()
     return folder.parent / "cache" / (digest + ".wav")
 
 
@@ -75,7 +75,8 @@ def review(job_id, key, segments):
             or any(not isinstance(s, str) or not 0 < len(s) <= 1600 for s in segments)):
         raise ValueError("The saved take list does not match this narration.")
     # Each job WAV is a hard link to its exact synthesis cache entry.
-    expected = [cached_take(folder, key, text) for text in segments]
+    meta = voice.reference_metadata() if key == voice.VOICE else None
+    expected = [cached_take(folder, key, text, meta[0] if meta else "") for text in segments]
     stale = [i for i, take in enumerate(expected)
              if not take.exists() or not take.samefile(folder / (str(i) + ".wav"))]
     result = {"outdated": stale}
@@ -161,7 +162,7 @@ def work(folder):
     try:
         if root()!=folder.parent:
             raise ValueError("Enrollment expired.")
-        reference=voice.episode_reference() if key==voice.EPISODE else voice.profile()
+        reference=voice.episode_reference() if key==voice.EPISODE else voice.narration_reference()
         if reference is None:
             raise ValueError("Voice reference unavailable.")
         renderer=None
@@ -172,10 +173,10 @@ def work(folder):
             output.setparams((1,2,22050,0,"NONE",""))
             for i,text in enumerate(parts):
                 write_json(folder/"status.json",dict(status="rendering",done=i,total=total))
-                cached=cached_take(folder,key,text)
+                cached=cached_take(folder,key,text,reference[2] if key==voice.VOICE else "")
                 if not cached.is_file():
                     if renderer is None:
-                        renderer=voice.prepare_renderer(reference, episode=key==voice.EPISODE)
+                        renderer=voice.prepare_renderer(reference[:2], episode=key==voice.EPISODE)
                     take=renderer(text)
                     temp=folder/"take.tmp"
                     temp.write_bytes(take)

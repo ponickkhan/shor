@@ -29,7 +29,7 @@ Choose **সমান লয়** under **Full script**, paste a sentence such a
 | Demo tone | Python standard library. Exercises the timeline and export with non-speech audio. |
 | Bengali CPU presets | Base requirements and a supported eSpeak NG loader wheel. |
 | Bengali neural presets | Piper runtime plus a separately downloaded Bangladesh Bengali model and configuration. |
-| Your own voice | Experimental Apple Silicon setup with OmniVoice, Whisper, Node and a live microphone enrollment. Each user supplies their own reference. |
+| Your own voice | Experimental Apple Silicon setup with OmniVoice, Whisper, Node and a live microphone enrollment. After enrollment, record or import a short solo excerpt and audition it before using it for narration. |
 
 For download commands, model versions and enrollment, see the [voice setup guide](docs/voices.md).
 

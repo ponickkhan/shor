@@ -1,5 +1,7 @@
-"""Private trial instance of the existing editor. No file upload or enrollment by path."""
+"""Private trial instance of the existing editor. Owner-only narration reference preparation."""
 import hashlib
+import io
+import array
 import re
 import base64
 import binascii
@@ -19,6 +21,7 @@ import narration_jobs as jobs
 
 LOCK = threading.Lock()
 challenges = {}
+approved_reference = None  # Short-lived receipt for the last checked excerpt.
 ALIGN_SLOT = threading.BoundedSemaphore(1)
 
 
@@ -33,7 +36,8 @@ class PersonalEditor(server.EditorHandler):
             return False
 
     def end_headers(self):
-        self.send_header("X-Frame-Options", "DENY")
+        frame_policy = "SAMEORIGIN" if self.path == "/my-voice.html" else "DENY"
+        self.send_header("X-Frame-Options", frame_policy)
         if getattr(self,"new_token",None):
             self.send_header("Set-Cookie", "shor_personal_owner="+self.new_token+"; HttpOnly; SameSite=Strict; Path=/api/; Max-Age=31536000")
         super().end_headers()
@@ -132,6 +136,57 @@ class PersonalEditor(server.EditorHandler):
         except (OSError,subprocess.SubprocessError):
             return self.answer(503,{"error":"Could not start the local worker. Check Node and the speech environment."})
 
+    def prepare_reference(self, action, data):
+        global approved_reference
+        if not self.owner():
+            return self.answer(403, {"error":"Use the browser where you verified your own voice."})
+        with voice.connection() as db:
+            owner = db.execute("SELECT access_hash FROM profile").fetchone()[0]
+        if action == "reset":
+            with voice.connection() as db:
+                db.execute("DELETE FROM narration_ref WHERE owner=?", (owner,))
+            approved_reference = None
+            return self.answer(200, {"ok":True})
+        if data.get("consent") is not True:
+            raise ValueError("Confirm this is your own solo voice.")
+        text = data.get("transcript")
+        if not isinstance(text,str) or not 2 <= len(text.strip()) <= 500:
+            raise ValueError("Enter the exact words from your selected passage (up to 500 characters).")
+        text = text.strip()
+        raw = base64.b64decode(data.get("audio",""),validate=True)
+        with wave.open(io.BytesIO(raw)) as wav:
+            n = wav.getnframes()
+            if wav.getparams()[:3] != (1,2,24000) or not 6*24000 <= n <= 15*24000:
+                raise ValueError("Select 6–15 seconds of mono speech.")
+            frames = wav.readframes(n)
+            pcm = array.array("h",frames)
+            if len(pcm) != n or max(map(abs,pcm)) < 500:
+                raise ValueError("The excerpt is incomplete or too quiet. Choose another passage.")
+            if sum(abs(x)>=32760 for x in pcm) > n*.005:
+                raise ValueError("The excerpt clips. Choose a cleaner passage or reduce your recording level.")
+        clean = io.BytesIO()
+        with wave.open(clean,"wb") as wav:
+            wav.setparams((1,2,24000,0,"NONE",""))
+            wav.writeframes(frames)
+        audio = clean.getvalue()
+        revision = hashlib.sha256(audio + text.encode()).hexdigest()
+        if action == "use":
+            if not approved_reference or approved_reference[:3] != (owner,revision,data.get("receipt")) or time.monotonic()>approved_reference[3]:
+                raise ValueError("Preview this exact excerpt and transcript again before using it.")
+            with voice.connection() as db:
+                db.execute("INSERT OR REPLACE INTO narration_ref VALUES(?,?,?,?,CURRENT_TIMESTAMP)",(owner,audio,text,revision))
+            approved_reference = None
+            return self.answer(200, {"ok":True})
+        proc = subprocess.run([str(voice.PYTHON), str(voice.BASE/"reference_worker.py")],
+            input=json.dumps({"audio":base64.b64encode(audio).decode(),"transcript":text}).encode(),capture_output=True,
+            timeout=300,check=True,env=voice.private_env())
+        result=json.loads(proc.stdout)
+        if "error" in result:
+            return self.answer(400,result)
+        receipt=secrets.token_urlsafe(24)
+        approved_reference=(owner,revision,receipt,time.monotonic()+1200)
+        return self.answer(200,dict(result,receipt=receipt))
+
     def do_GET(self):
         if not self.origin_ok():
             return self.answer(403, {"error":"Open Shor Studio on this Mac."})
@@ -139,7 +194,7 @@ class PersonalEditor(server.EditorHandler):
         if match:
             return self.job_get(match)
         if self.path == "/api/personal/status":
-            return self.answer(200, {"enrolled": self.owner(), "occupied": bool(voice.profile()), "ready": voice.backend_ready()})
+            return self.answer(200, {"enrolled": self.owner(), "prepared": bool(self.owner() and voice.reference_metadata()), "occupied": bool(voice.profile()), "ready": voice.backend_ready()})
         return super().do_GET()
 
     def do_POST(self):
@@ -182,18 +237,21 @@ class PersonalEditor(server.EditorHandler):
                 return self.answer(400, {"error":"Invalid narration review."})
         if self.path == "/api/narrations":
             return self.start_job()
-        if self.path not in ("/api/personal/api-key","/api/personal/challenge", "/api/personal/verify", "/api/personal/forget"):
+        reference_action = re.fullmatch(r"/api/personal/reference/(preview|use|reset)",self.path)
+        if not reference_action and self.path not in ("/api/personal/api-key","/api/personal/challenge", "/api/personal/verify", "/api/personal/forget"):
             return super().do_POST()
         if self.headers.get_content_type() != "application/json" or self.headers.get("X-Shor-Local") != "1":
             return self.answer(403, {"error":"Use the local enrollment page."})
         try:
             n = int(self.headers.get("Content-Length","0"))
-            if not 0 < n <= 900000:
+            if not 0 < n <= (1_000_000 if reference_action else 900000):
                 raise ValueError("Invalid recording size.")
             payload = json.loads(self.rfile.read(n))
             if not isinstance(payload, dict):
                 raise ValueError("Invalid request.")
             with LOCK:
+                if reference_action:
+                    return self.prepare_reference(reference_action[1],payload)
                 if self.path.endswith("/api-key"):
                     if not self.owner():
                         return self.answer(403,{"error":"Create a key in the enrolled browser."})
@@ -245,7 +303,8 @@ class PersonalEditor(server.EditorHandler):
             import sys
             return self.answer(400, {"error":str(sys.exc_info()[1])[:160]})
         except (OSError, sqlite3.Error, subprocess.SubprocessError):
-            return self.answer(503, {"error":"Local verification could not finish. Please try again."})
+            message = "Reference preview unavailable. Check the personal worker dependencies in docs/voices.md and retry." if reference_action else "Local verification could not finish. Please try again."
+            return self.answer(503, {"error":message})
 
 
 preset_render = server.render

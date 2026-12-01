@@ -21,7 +21,7 @@ const ClipTrim = (() => {
   }
   function commit(row,h,t){
     if(!row || busy || dirty() || !frames(row) || h===head(row) && t===tail(row))return;
-    arranger.history.push({id:row.id,key:"trim",value:row.trim});
+    editHistory.record("clip trim");
     if(h || t)row.trim={head:h,tail:t};else delete row.trim;
     clearPreview();arranger.offset=0;arranger.measure();arranger.chooseAfterChange(row);
     update();save();say("Clip duration "+(length(row)/rate).toFixed(2)+" s.");

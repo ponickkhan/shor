@@ -70,7 +70,8 @@ def main():
         with sync_playwright() as p:
             browser=p.chromium.launch(executable_path="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",args=["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-audio-capture="+str(path)+"%noloop"])
             page=browser.new_page(accept_downloads=True)
-            page.goto(url+"/my-voice.html")
+            page.goto(url+"/my-voice.html");page.wait_for_selector("iframe[name=voice-booth]")
+            booth=page.frame(name="voice-booth")
             assert voice.heard_digits("1, five, two, 8-3-9.") == "152839"
             # Feed a genuinely incorrect spoken code to the isolated endpoint first.
             headers={"X-Shor-Local":"1"}
@@ -85,17 +86,17 @@ def main():
             assert mismatch.status == 400 and "1 5 2 8 3 9" in mismatch.json()["error"], mismatch.text()
             assert not voice.profile() and not mismatch.json()["expired"]
             print("Wrong code rejected; locally heard digits reported; retry available",flush=True)
-            page.check("#consent")
-            page.click("#start"); page.click("#record")
-            page.wait_for_selector("#next")
-            page.wait_for_timeout(int(boundary*1000))
-            page.click("#next")
-            page.wait_for_timeout(int((duration-boundary+.35)*1000))
-            page.click("#stop")
+            booth.check("#consent")
+            booth.click("#start"); booth.click("#record")
+            booth.wait_for_selector("#next")
+            booth.wait_for_timeout(int(boundary*1000))
+            booth.click("#next")
+            booth.wait_for_timeout(int((duration-boundary+.35)*1000))
+            booth.click("#stop")
             try:
-                expect(page.locator("#active")).to_be_visible(timeout=180000)
+                expect(booth.locator("#active")).to_be_visible(timeout=180000)
             except Exception:
-                print("Enrollment result:",page.locator("#status").inner_text(),flush=True)
+                print("Enrollment result:",booth.locator("#status").inner_text(),flush=True)
                 raise
             print("Recorded challenge accepted by offline recognizer",flush=True)
             outsider=browser.new_context()
@@ -112,8 +113,9 @@ def main():
                 assert (w.getframerate(),w.getsampwidth(),w.getnchannels())==(22050,2,1)
                 assert w.getnframes()>22050
                 print("Exported two rendered Bengali segments:",round(w.getnframes()/22050,2),"seconds",flush=True)
-            page.goto(url+"/my-voice.html");page.once("dialog",lambda dialog:dialog.accept());page.click("#forget")
-            expect(page.locator("#setup")).to_be_visible()
+            page.click("#voiceRoomLink");page.wait_for_selector("iframe[name=voice-booth]")
+            booth=page.frame(name="voice-booth");booth.locator("details summary").click();page.once("dialog",lambda dialog:dialog.accept());booth.click("#forget")
+            expect(booth.locator("#setup")).to_be_visible()
             assert voice.profile() is None
             print("Reference deletion verified",flush=True)
             browser.close()

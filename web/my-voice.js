@@ -12,15 +12,27 @@ async function api(route, data) {
 }
 async function refresh() {
   const state = await api("status");
+  void voiceRoom.library();
+  document.querySelector(".console").hidden = !state.enrolled && (state.occupied || !state.ready);
   el("setup").hidden = state.occupied || !state.ready;
   el("active").hidden = !state.enrolled;
-  status(state.enrolled ? "Ready for new scripts." : state.occupied ? "Open the browser you used to enroll." : state.ready ? "" : "The local model is still being set up.");
+  el("refReset").hidden = !state.prepared;
+  el("referenceState").textContent = state.prepared ? "My voice uses your prepared narration excerpt." : "My voice currently uses your enrollment take.";
+  if (!state.enrolled) document.dispatchEvent(new Event("shor-unenrolled"));
+  status(state.enrolled ? "" : state.occupied ? "Open the browser you used to enroll." : state.ready ? "" : "The local model is still being set up.");
+}
+function showPrompt(bangla) {
+  el("promptStep").hidden = !challenge;
+  el("promptStep").textContent = !challenge ? "" : bangla ? "2 of 2 · Read in Bangla" : "1 of 2 · Say the digits in English";
+  el("prompt").classList.toggle("code", Boolean(challenge && !bangla));
+  el("prompt").textContent = challenge ? (bangla ? challenge.line : challenge.code) : "";
 }
 el("start").onclick = async () => {
   if (!el("consent").checked) return status("Confirm that you want to use your own voice first.");
   try {
     challenge = await api("challenge", {});
-    el("prompt").textContent = challenge.code;
+    showPrompt(false);
+    el("start").textContent = "New code";
     el("record").hidden = false;
     status("After pressing Record, say each digit in English. Then tap Continue to Bangla.");
   } catch(error) { status(error.message); }
@@ -28,6 +40,7 @@ el("start").onclick = async () => {
 async function release() {
   clearTimeout(timer);
   recording = false;
+  voiceRoom.stopMeter();
   if (processor) processor.onaudioprocess = null;
   for (const node of [input, processor, quiet]) node?.disconnect();
   stream?.getTracks().forEach(track => track.stop());
@@ -47,6 +60,7 @@ el("record").onclick = async () => {
     processor.onaudioprocess = e => chunks.push(e.inputBuffer.getChannelData(0).slice());
     input.connect(processor); processor.connect(quiet); quiet.connect(ctx.destination);
     recording = true;
+    voiceRoom.startMeter(stream);
     el("next").hidden = false; status("Recording the six digits…");
     timer = setTimeout(finish, 18500);
   } catch (error) {
@@ -58,13 +72,13 @@ el("next").onclick = () => {
   if (frames < ctx.sampleRate * .75) return status("Say all six digits before continuing.");
   codeFrames = Math.round(frames * 16000 / ctx.sampleRate);
   el("next").hidden = true; el("stop").hidden = false;
-  el("prompt").textContent = challenge.line;
+  showPrompt(true);
   status("Still recording. Read the Bangla sentence, then tap Finish recording.");
 };
-async function encode(parts, rate) {
+async function encode(parts, rate, targetRate=16000) {
   const size = parts.reduce((n, part) => n+part.length, 0);
   if (size < rate*3) throw new Error("Record the whole line before pressing Finish.");
-  const offline = new OfflineAudioContext(1, Math.ceil(size*16000/rate), 16000);
+  const offline = new OfflineAudioContext(1, Math.ceil(size*targetRate/rate), targetRate);
   const buffer = offline.createBuffer(1,size,rate);
   let pos = 0;
   for (const part of parts) { buffer.copyToChannel(part,0,pos); pos += part.length; }
@@ -73,7 +87,7 @@ async function encode(parts, rate) {
   const bytes = new Uint8Array(44+samples.length*2), v = new DataView(bytes.buffer);
   const tag = (offset,s) => bytes.set(new TextEncoder().encode(s),offset);
   tag(0,"RIFF"); v.setUint32(4,bytes.length-8,true); tag(8,"WAVEfmt "); v.setUint32(16,16,true);
-  v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,16000,true); v.setUint32(28,32000,true);
+  v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,targetRate,true); v.setUint32(28,targetRate*2,true);
   v.setUint16(32,2,true); v.setUint16(34,16,true); tag(36,"data"); v.setUint32(40,bytes.length-44,true);
   samples.forEach((x,i)=>v.setInt16(44+i*2,Math.round(Math.max(-1,Math.min(1,x))*32767),true));
   let binary = "";
@@ -98,7 +112,8 @@ async function finish() {
     status(error.message); el("review").hidden = !reviewURL;
     if (error.expired) challenge = null;
   } finally {
-    chunks = []; el("prompt").textContent = challenge?.code || "";
+    chunks = []; showPrompt(false);
+    el("start").textContent = challenge ? "New code" : "Show my line";
     el("record").hidden = !challenge;
     el("record").disabled = el("start").disabled = false;
   }

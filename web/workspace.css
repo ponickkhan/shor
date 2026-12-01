@@ -1,0 +1,31 @@
+/* Studio navigation stays in place while the editor and booth switch. */
+.mast:has(#studioNav){display:flex;align-items:center;gap:14px;padding-inline:16px}
+.mast:has(#studioNav) .brand{padding:0}
+#studioNav{display:flex;align-items:center;gap:3px;border:1px solid var(--menu-edge);padding:3px;border-radius:10px}
+#studioNav[hidden]{display:none}
+#studioNav a{font:550 13px/1 var(--sans);text-decoration:none;padding:7px 13px;border-radius:6px;color:var(--menu-fg)}
+#studioNav a:hover,#studioNav a[aria-current]{background:var(--menu-row)}
+#studioNav a[aria-current]{box-shadow:inset 0 0 0 1px var(--menu-edge)}
+.mast:has(#studioNav) .projectTitle{margin-inline-start:auto;min-width:0}
+#voiceProject{display:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.studioVoices #voiceProject{display:block}
+.studioVoices :is(#saved,#openExport){display:none}
+.studioVoices :is(.layout,.dock){visibility:hidden}
+#voiceWorkspace{position:fixed;inset:54px 0 0;z-index:3;background:var(--menu-bg)}
+#voiceWorkspace iframe{border:0;display:block;width:100%;height:100%}
+@media(max-width:720px){
+  #voiceWorkspace{top:46px}
+  .mast:has(#studioNav){padding-inline:10px;gap:7px}
+  .mast:has(#studioNav) .brand strong{display:none}
+  #studioNav a{padding:6px 9px}
+  .mast:has(#studioNav) .projectTitle{overflow:hidden;padding:0}
+}
+@media(max-width:480px){body:not(.studioVoices) .mast:has(#studioNav) #saved{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+
+#editorHistory{display:flex;align-items:center;gap:2px;padding-inline-start:10px;border-inline-start:1px solid var(--menu-edge)}
+#editorHistory button{display:grid;place-items:center;width:31px;height:32px;padding:0;border:0;border-radius:6px;color:var(--menu-fg);background:transparent}
+#editorHistory button:hover:enabled{background:var(--menu-row)}
+#editorHistory button:disabled{opacity:.32}
+#editorHistory svg{width:18px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.studioVoices #editorHistory{display:none}
+@media(max-width:480px){#editorHistory{padding-inline-start:4px;gap:0}#editorHistory button{width:27px}.mast:has(#studioNav){gap:4px;padding-inline:6px}}

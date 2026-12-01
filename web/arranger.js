@@ -13,7 +13,6 @@ class ClipTimeline {
       }
     },{root:$("stripView"),rootMargin:"180px"});
     this.working=new Map();this.waveQueue=new Set();
-    this.history=[];
     document.addEventListener("shor-theme-change",()=>this.ruler());
     $("stripView").onscroll=()=>this.ruler();
     new ResizeObserver(()=>this.fitted?this.measure():this.ruler()).observe($("ruler"));
@@ -53,7 +52,6 @@ class ClipTimeline {
     $("zoomOut").onclick=()=>this.zoom(1/1.6);
     $("moveLeft").onclick=()=>this.move(activeLine,project.rows.indexOf(currentLine())-1);
     $("moveRight").onclick=()=>this.move(activeLine,project.rows.indexOf(currentLine())+1);
-    $("undoMix").onclick=()=>this.undo();
     this.mixControls = document.querySelectorAll("input[data-mix]");
     $("muteLine").onclick = () => this.adjust("muted", !currentLine()?.muted);
     for (const input of this.mixControls) {
@@ -300,6 +298,7 @@ class ClipTimeline {
     $("muteLine").disabled=blocked;
     $("muteLine").setAttribute("aria-pressed",String(!!row?.muted));
     $("muteLine").title=row?.muted?"Unmute line":"Mute line";
+    $("clipPosition").textContent=row ? (i+1)+" / "+project.rows.length : "—";
     $("moveLeft").disabled=blocked||i===0;$("moveRight").disabled=blocked||i===project.rows.length-1;
     $("editClip").disabled=blocked;
     $("insertBreak").disabled=blocked || i===project.rows.length-1;
@@ -311,7 +310,6 @@ class ClipTimeline {
       input.value = row?.[input.dataset.mix] || 0;
       this.labelMix(input);
     }
-    $("undoMix").disabled=blocked||!this.history.length;
     $("renderClip").disabled=blocked||!valid(row)||!available(row.voice);
     $("splitClip").disabled=blocked||!ready(row)||row.text.trim().split(/\s+/u).length<2;
     if(row && !$("player").getAttribute("src"))this.words(row,this.offset);
@@ -332,7 +330,6 @@ class ClipTimeline {
       const rawCut=frame+ClipTrim.head(r);
       if(frame<1 || rawCut>=pcm.length-ClipTrim.tail(r))throw Error("Choose a boundary inside the take.");
       const cut=matches[index].index,first=r.text.slice(0,cut).trimEnd(),last=r.text.slice(cut);
-      this.history.push({id:r.id,original:r,script:project.applied,download:project.download});
       // A split inside an existing ramp must preserve its level at the cut.
       // Print the mixed retained region into the two new takes, leaving undo
       // with the original source and its editable envelope.
@@ -356,6 +353,7 @@ class ClipTimeline {
         pieces[0].wordTimes=r.wordTimes.slice(0,index);
         pieces[1].wordTimes=r.wordTimes.slice(index).map(t=>Math.max(0,t-rawCut/AudioFiles.rate));
       }
+      editHistory.record("clip split");
       clearPreview();delete project.download;
       project.rows.splice(i,1,...pieces);
       project.applied=project.draft=project.applied.slice(0,at)+first+"\n"+last+project.applied.slice(at+r.text.length);
@@ -385,7 +383,7 @@ class ClipTimeline {
   move(id,index){
     if(busy||dirty()||index<0||index>=project.rows.length)return;
     const from=project.rows.findIndex(r=>r.id===id);if(from<0||from===index)return;
-    this.history.push({id,from,script:project.applied});this.reorder(from,index);
+    editHistory.record("clip move");this.reorder(from,index);
   }
   reorder(from,to,script){
     const prefix=project.applied.slice(0,Math.max(0,lineStarts[0]));
@@ -403,7 +401,7 @@ class ClipTimeline {
     const sequence = continuation, repeat = !!loopLine, time = player.currentTime;
     const playing = full ? this.spanAt(time) : this.spans[this.nodes.get(selected)?.index];
     const offset = full && playing ? time - playing.start : time;
-    this.history.push({id:row.id,key,value:row[key]});row[key]=value;
+    editHistory.record(({gapMs:"break",gainDb:"volume",fadeInMs:"fade in",fadeOutMs:"fade out",muted:"mute"})[key] || "clip edit");row[key]=value;
     clearPreview();this.measure();update();save();
     if (running && playing) {
       if (full) {
@@ -415,16 +413,6 @@ class ClipTimeline {
         listen(playing.row, offset, sequence, repeat);
       }
     }
-  }
-  undo(){
-    const op=this.history.pop(),i=project.rows.findIndex(r=>r.id===op?.id);
-    if(i<0)return;
-    if(op.original){
-      clearPreview();project.rows.splice(i,2,op.original);project.draft=project.applied=op.script;
-      project.download=op.download;activeLine=op.id;$("source").value=project.draft;
-      renderList();this.chooseAfterChange(op.original);save();
-    }else if(op.key){project.rows[i][op.key]=op.value;clearPreview();this.measure();update();save();}
-    else this.reorder(i,op.from,op.script);
   }
   words(row,local){
     if(!row)return;

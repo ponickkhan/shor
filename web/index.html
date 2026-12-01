@@ -6,12 +6,14 @@
   <script src="theme.js"></script>
   <link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="splice.css"><link rel="stylesheet" href="opening.css"><link rel="stylesheet" href="export.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="controls.css"><script defer src="choices.js"></script>
   <script defer src="audio.js"></script><script defer src="split.js"></script>
-  <script defer src="cues.js"></script><script defer src="transport.js"></script><script defer src="trim.js"></script><script defer src="breaks.js"></script><script defer src="arranger.js"></script><script defer src="inspector.js"></script><script defer src="export.js"></script><script defer src="editor.js"></script>
+  <script defer src="cues.js"></script><script defer src="transport.js"></script><script defer src="trim.js"></script><script defer src="breaks.js"></script><script defer src="arranger.js"></script><script defer src="inspector.js"></script><script defer src="export.js"></script><script defer src="studio-nav.js"></script><script defer src="editor-history.js"></script><script defer src="editor.js"></script><link rel="stylesheet" href="workspace.css">
 </head>
 <body>
 <header class="mast">
   <div class="brand"><span lang="bn">স্বর</span><strong>Shor Studio</strong></div>
-  <div class="projectTitle"><span id="saved" role="status">Opening project…</span><span id="opening" hidden><span id="openingStatus" role="status"></span> <button id="retryOpening" hidden>Retry</button></span></div>
+  <nav id="studioNav" aria-label="Studio workspace" hidden><a href="#editor" id="editorRoomLink" aria-current="page">Editor</a><a id="voiceRoomLink" href="#voices">Voices</a></nav>
+  <div id="editorHistory" role="group" aria-label="Editor history"><button id="undoMix" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 26" aria-hidden="true"><path d="M8 5l-5 5 5 5M3 10h11a6 6 0 0 1 0 12"/></svg></button><button id="redoEdit" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 26" aria-hidden="true"><path d="M16 5l5 5-5 5m5-5H10a6 6 0 0 0 0 12"/></svg></button></div>
+  <div class="projectTitle"><span id="voiceProject"></span><span id="saved" role="status">Opening project…</span><span id="opening" hidden><span id="openingStatus" role="status"></span> <button id="retryOpening" hidden>Retry</button></span></div>
   <div class="mastActions"><button id="appearanceButton" popovertarget="appearance" aria-label="Theme" title="Theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z"/></svg><span>Theme</span></button>
   <button id="openExport" class="export" popovertarget="exportPanel" aria-haspopup="dialog"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg>Export</button></div>
 </header>
@@ -50,18 +52,17 @@
 
   <section class="clipSection">
     <h3>Edit clip</h3>
-    <div class="editGrid">
+    <div class="clipCommands"><div class="editGrid">
       <button id="trimOpen"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v14h15M9 6h7v7M16 3v15"/></svg>Trim</button>
       <button id="splitClip"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 3v3m0 3v3m0 3v1M3 10h5v5H3zm13 0h5v5h-5z"/></svg>Split at word</button>
       <button id="editClip"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l1-5 10-10 4 4L9 18zM13 6l4 4"/></svg>Edit text</button>
 
     </div>
-  </section>
-  <section class="clipSection">
-    <h3>Arrange</h3>
-    <div class="orderTools"><button id="moveLeft" aria-label="Move clip earlier">← Earlier</button>
-      <button id="moveRight" aria-label="Move clip later">Later →</button></div>
-    <button id="undoMix" disabled>↶ Undo edit</button>
+    <div class="orderTools" role="group" aria-label="Clip order">
+      <button id="moveLeft" aria-label="Move clip earlier" title="Move one place earlier"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5v10m6-9-4 4 4 4m-4-4h12"/></svg>Earlier</button>
+      <span id="clipPosition" title="Position in script"></span>
+      <button id="moveRight" aria-label="Move clip later" title="Move one place later">Later<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 5v10m-6-9 4 4-4 4m4-4H3"/></svg></button>
+    </div></div>
   </section>
   <section class="clipSection" id="mobilePlayback" hidden>
     <h3>Player options</h3></section>
@@ -80,7 +81,7 @@
         <button id="lineView" aria-controls="linePanel" aria-pressed="false">Line editor</button>
         <button id="editSource" hidden>Edit text</button>
       </div><div class="navUtilities"><button id="findLine" popovertarget="lineFinder" title="Find a line (⌘/Ctrl K)"><svg class="uiIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>Find line</button><button id="productionToggle" popovertarget="voiceInfo" aria-label="Voice details and local tools" title="Voice details and local tools">ⓘ</button></div></div>
-      <div id="voiceInfo" popover aria-label="Script voice details"><h2>Script voice</h2><p id="engineNote"></p><nav id="personalLinks" aria-label="Local tools" hidden><a href="my-voice.html">My voice</a><a href="local-api.html">Local API ↗</a></nav></div>
+      <div id="voiceInfo" popover aria-label="Script voice details"><h2>Script voice</h2><p id="engineNote"></p><nav id="personalLinks" aria-label="Local tools" hidden><a href="#voices">Voices</a><a href="local-api.html">Local API ↗</a></nav></div>
       <div id="lineFinder" popover role="dialog" aria-labelledby="findHeading"><div class="finderTitle"><h2 id="findHeading">Find a line</h2><button popovertarget="lineFinder" popovertargetaction="hide" aria-label="Close line search">×</button></div><div class="findcue"><span aria-hidden="true">⌕</span><input id="cueSearch" type="search" autofocus placeholder="Find a line…" aria-label="Find a line in the script"></div>
         <div id="cueList"></div><p id="noCues" hidden>No matching lines</p>
       <form class="jumpbar" id="jumpForm"><label for="jump">Go to line</label> <input id="jump" type="number" min="1" step="1" required value="1"><button>Go</button></form></div>
@@ -115,18 +116,27 @@
   </button></div><div class="stripArea"><div class="rulerBox"><canvas id="ruler" height="23" aria-label="Timeline time ruler"></canvas></div>
 <div id="stripView" aria-label="Voice timeline"><div id="strip"></div><div id="needle" aria-hidden="true"></div></div></div></div>
 <div class="deck">
-  <div class="scopeShelf"><div class="track">
-    <div class="scopeCaption"><strong id="now" role="status">Timeline</strong><span id="scopeHint"></span><span id="monitorVoice"></span><button id="locate" hidden>Show playing line</button></div>
-    <div class="scopeActions"><button id="playAll" title="Play the whole script from the beginning" aria-describedby="scopeHint">Play full script</button><button id="loopClip" aria-pressed="false" title="Repeat the selected line">Loop line</button></div>
-  </div><div class="zoomTools"><button id="zoomOut" aria-label="Zoom timeline out">−</button><input type="range" id="zoomSlider" min="0" max="100" value="50" aria-label="Timeline zoom"><span id="zoomLevel" class="sr"></span><button id="zoomIn" aria-label="Zoom timeline in">+</button><button id="fitTrack" title="Fit the whole episode in the timeline" aria-pressed="false">Fit</button></div></div>
-  <div class="transport"><button id="previous" aria-label="Preview previous line" title="Previous line"><svg viewBox="0 0 24 24"><path d="M5 5v14m13-14L8 12l10 7z"/></svg></button>
+  <div class="playCluster"><div class="transport"><button id="previous" aria-label="Preview previous line" title="Previous line"><svg viewBox="0 0 24 24"><path d="M5 5v14m13-14L8 12l10 7z"/></svg></button>
   <button id="toggle" aria-label="Play audio" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path id="playGlyph" d="M7 4l13 8-13 8z"/></svg></button>
   <button id="next" aria-label="Preview next line" title="Next line"><svg viewBox="0 0 24 24"><path d="M19 5v14M6 5l10 7-10 7z"/></svg></button></div>
+    <div class="scopeActions" role="group" aria-label="Timeline playback">
+      <button id="playAll" aria-label="Play full script" aria-describedby="scopeHint" data-tip="Play full script"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h17M3 11h9M3 16h6"/><path class="playMark" d="m15 11 7 5-7 5z"/></svg></button>
+      <button id="loopClip" aria-label="Loop selected line" aria-pressed="false" data-tip="Loop selected line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11V9a3 3 0 0 1 3-3h13m-3-3 3 3-3 3M21 13v2a3 3 0 0 1-3 3H5m3 3-3-3 3-3"/></svg></button>
+    </div>
+  </div>
+  <div class="playReadout">
+    <div class="times"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+    <div class="scopeCaption"><strong id="now" role="status">Timeline</strong><span id="scopeHint"></span><span id="monitorVoice"></span><button id="locate" hidden>Show playing line</button></div>
+  </div>
+  <div class="scrubShelf">
   <div class="timeline"><div class="rail"><div id="playhead"></div><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek in audio"></div>
-  </div><div class="times"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+  </div>
+  <div class="zoomTools"><button id="zoomOut" aria-label="Zoom timeline out">−</button><input type="range" id="zoomSlider" min="0" max="100" value="50" aria-label="Timeline zoom"><span id="zoomLevel" class="sr"></span><button id="zoomIn" aria-label="Zoom timeline in">+</button><button id="fitTrack" title="Fit the whole episode in the timeline" aria-pressed="false">Fit</button></div>
+  </div>
   <div class="playOptions"><span class="choice"><button class="choiceTrigger" id="speedButton" aria-label="Playback speed"><span class="choiceValue">1×</span></button><select id="speed" aria-label="Playback speed"><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></span></div>
-  <button id="toolsToggle" aria-controls="clipDesk" aria-expanded="true"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h8m4 0h4M4 17h2m4 0h10M12 4v6M7 14v6"/></svg>Edit speech</button><audio id="player" preload="metadata"></audio>
+  <button id="toolsToggle" aria-label="Edit speech" aria-controls="clipDesk" aria-expanded="true"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h8m4 0h4M4 17h2m4 0h10M12 4v6M7 14v6"/></svg><span>Edit speech</span></button><audio id="player" preload="metadata"></audio>
 </div></footer>
+<section id="voiceWorkspace" aria-label="Voices" hidden></section>
 <template id="row"><article class="take"><div class="gutter"><label class="segmentlabel"></label></div><div class="takebody">
 <div class="lineInk" dir="auto" aria-hidden="true"><span></span></div><div class="wordOverlay" dir="auto" aria-hidden="true" hidden></div><textarea class="words" lang="bn" rows="1" dir="auto" spellcheck="false" maxlength="1600"></textarea>
 <span class="state sr"></span></div>

@@ -15,7 +15,9 @@ function openFoundLine(id) {
   document.getElementById("words-"+id)?.focus();
 }
 $("title").onchange=()=>{
-  project.title=$("title").value.trim() || "Untitled narration";
+  const title=$("title").value.trim() || "Untitled narration";
+  if(title!==(project.title || "Untitled narration"))editHistory.record("project title");
+  project.title=title;
   $("followScript").setAttribute("aria-pressed",String(project.followScript!==false));
   $("title").value=project.title;save();
 };
@@ -55,6 +57,7 @@ $("jumpForm").onsubmit=e=>{
   if(r)openFoundLine(r.id);
 };
 document.addEventListener("keydown",event=>{
+  if (!$("voiceWorkspace").hidden) return;
   if((event.metaKey || event.ctrlKey) && event.key.toLowerCase()==="k"){
     event.preventDefault();$("lineFinder").showPopover();$("cueSearch").focus();$("cueSearch").select();
   }
@@ -183,7 +186,7 @@ const personalVoice = id => id==="bn-personal" || id==="bn-personal-episode";
 const ready = r => Boolean(r.clip || r.remote);
 function invalidate(r) {
   if(selected===r.id || playingFull) clearPreview();
-  arranger.history=[];delete r.trim;delete r.peaks;delete r.wordTimes;arranger.failed.delete(r);
+  delete r.trim;delete r.peaks;delete r.wordTimes;arranger.failed.delete(r);
   outdated.delete(r.id);r.clip=null; delete r.frames; delete r.remote; delete project.download;
 }
 async function clipFor(r) {
@@ -203,7 +206,7 @@ function valid(r) {return !!r.text.trim() && Array.from(r.text).length <= 1600;}
 function clearPreview() {
   previewVersion++;clearTimeout(gapTimer);continuation=false;
   hideWordOverlay();closeReader();loopLine="";$("player").loop=false;
-  $("loopClip").setAttribute("aria-pressed","false");$("loopClip").textContent="Loop line";
+  $("loopClip").setAttribute("aria-pressed","false");
   const previous=document.getElementById("line-"+audibleLine);
   if(previous) delete previous.dataset.speaking;
   const clip=arranger.nodes.get(audibleLine);if(clip)delete clip.button.dataset.speaking;
@@ -218,7 +221,7 @@ async function listen(r,offset=0,sequence=false,repeat=false) {
   if(repeat){
     loopLine=r.id;
     $("now").textContent="Looping line "+String(project.rows.indexOf(r)+1).padStart(2,"0");
-    $("loopClip").setAttribute("aria-pressed","true");$("loopClip").textContent="Stop loop";
+    $("loopClip").setAttribute("aria-pressed","true");
   }
   try {
     const clip = await clipFor(r);
@@ -235,6 +238,7 @@ async function listen(r,offset=0,sequence=false,repeat=false) {
   } catch (e) {if (version===previewVersion) {clearPreview();say("Preview unavailable. "+e.message,true);}}
 }
 function update(changedRow) {
+  editHistory.sync();
   paintDraft();
   const rows=project.rows, n=rows.length, done=rows.filter(ready).length, pending=rows.filter(r=>!ready(r));
   $("review").hidden=!outdated.size;
@@ -256,7 +260,7 @@ function update(changedRow) {
   $("playAll").disabled=dirty() || !n || done!==n;
   const hint=dirty()?"Apply the script edits to play the whole script.":done!==n?"Render pending lines to play the whole script.":!n?"Add a script to begin.":"";
   $("scopeHint").textContent=dirty()?"Unapplied edits":pending.length?pending.length+" pending":"";
-  $("playAll").title=hint || "Play the whole script from the beginning";
+  $("playAll").title=hint;
   refreshTransport();refreshClock();arranger.select(activeLine);
   if(changedRow)arranger.scheduleMeasure();
   $("voiceName").textContent=voiceName(project.voice);
@@ -277,6 +281,7 @@ function update(changedRow) {
 }
 function changeLineVoice(row,value) {
   if(!row || busy || dirty() || row.voice===value || !available(value))return;
+  editHistory.record("line voice");
   row.voice=value;invalidate(row);
 
   update(row);save();
@@ -318,6 +323,8 @@ function renderList() {
     gap.hidden=i===project.rows.length-1;
     if(!gap.hidden)ScriptBreaks.bind(gap,r,i);
     input.oninput=()=>{
+      if(input.value===r.text)return;
+      editHistory.record("line text",input);
       // Replace only this occurrence, preserving paragraphs and repeated lines.
       const start=lineStarts[i], end=start+r.text.length;
       const delta=input.value.length-r.text.length;
@@ -342,7 +349,7 @@ function renderList() {
 async function renderTakes(rows) {
   if (busy || dirty()) return;
   busy=true;update();
-  let r;
+  let r, captured=false;
   try {
     for (r of rows) {
       const idx=project.rows.indexOf(r)+1;
@@ -350,6 +357,7 @@ async function renderTakes(rows) {
       const clip=await AudioFiles.synth(r.text,r.voice);
       await AudioFiles.unpack(clip);
       if(selected===r.id)clearPreview();
+      if(!captured){editHistory.record("rendered takes");captured=true;}
       invalidate(r);r.clip=clip;arranger.analyse(r);renderingLine="";save();update(r);
     }
     say(rows.length===1?"Take ready to listen.":rows.length+" takes rendered.");
@@ -357,13 +365,13 @@ async function renderTakes(rows) {
   } catch (e) {say("Segment "+(project.rows.indexOf(r)+1)+" could not render. "+e.message,true);}
   finally {renderingLine="";busy=false;update();}
 }
-$("source").oninput=()=>{if($("player").getAttribute("src"))clearPreview();project.draft=$("source").value;say();update();save();};
-$("undo").onclick=()=>{project.draft=project.applied;$("source").value=project.draft;say();update();save();};
+$("source").oninput=()=>{if(project.draft===$("source").value)return;editHistory.record("script text",$("source"));if($("player").getAttribute("src"))clearPreview();project.draft=$("source").value;say();update();save();};
+$("undo").onclick=()=>{editHistory.record("discarded draft");project.draft=project.applied;$("source").value=project.draft;say();update();save();};
 function applyScript() {
-  arranger.history=[];
   const parts=splitScript(project.draft);
   if(!parts.length || parts.length>2000 || parts.some(t=>Array.from(t).length>1600))
     {say("Use up to 2,000 sentences of 1,600 characters each. Add line breaks to long passages.",true);return false;}
+  if(dirty()) editHistory.record("script split");
   const pool=new Map();
   for(const r of project.rows) {if(!pool.has(r.text))pool.set(r.text,[]);pool.get(r.text).push(r);}
   project.rows=parts.map(t=>pool.get(t)?.shift() || row(t,project.voice));
@@ -376,6 +384,7 @@ function applyScript() {
 }
 $("split").onclick=()=>{if(applyScript()) view(true);};
 $("voice").onchange=()=>{
+  if(project.voice!==$("voice").value)editHistory.record("script voice");
   project.voice=$("voice").value;update();save();
   say("Default saved for new segments. Use each segment’s preset to change its voice.");
 };
@@ -417,7 +426,8 @@ async function finishJob(job) {
   delete project.pendingJob;
   if(job.status!=="completed") throw Error(job.error||"Generation stopped.");
   if(job.total!==project.rows.length) throw Error("Script changed during generation.");
-  clearPreview();outdated.clear();arranger.history=[];
+  editHistory.record("narration");
+  clearPreview();outdated.clear();
   const renderedVoice=job.voice || project.pendingVoice || project.voice;
   delete project.pendingVoice;
   project.rows.forEach((r,i)=>{delete r.peaks;delete r.wordTimes;arranger.failed.delete(r);r.clip=null;r.voice=renderedVoice;r.remote=job.status_url+"/segments/"+i+".wav";r.frames=job.frames?.[i];if(r.trim && (!r.frames || ClipTrim.length(r)<1))delete r.trim;});
@@ -428,6 +438,7 @@ $("generate").onclick=async()=>{
   if(busy || !applyScript()) return;
   view(true);
   if(!personalVoice(project.voice)){
+    if(project.rows.some(r=>r.voice!==project.voice))editHistory.record("line voices");
     for(const r of project.rows) if(r.voice!==project.voice){invalidate(r);r.voice=project.voice;}
     renderList();save();
     const pending=project.rows.filter(r=>!ready(r));if(pending.length) await renderTakes(pending);
@@ -657,9 +668,12 @@ function currentLine() {
 function refreshTransport() {
   const index = project.rows.findIndex(r=>r.id===activeLine);
   const usable = i => !dirty() && project.rows[i] && ready(project.rows[i]);
-  $("playAll").textContent=playingFull?"Restart script":"Play full script";
+  const fullAction = playingFull ? "Restart full script" : "Play full script";
+  $("playAll").setAttribute("aria-label",fullAction);
+  $("playAll").dataset.tip = $("playAll").title || fullAction;
+  $("playAll").classList.toggle("isFull",playingFull);
   $("loopClip").disabled=!loopLine && (busy || !usable(index));
-  $("loopClip").title=loopLine?"Stop repeating this line":"Repeat the selected line";
+  $("loopClip").dataset.tip=loopLine?"Stop looping this line":"Loop selected line";
   const preview=$("auditionLine");
   preview.disabled=busy || !usable(index);
   const listening=!$("player").paused && selected===activeLine && !playingFull;
@@ -698,7 +712,7 @@ refreshClock=mountTransport({player:$("player"), toggle:$("toggle"), previous:$(
   },
   step:stepLine});
 document.addEventListener("keydown",e=>{
-  if(e.isComposing || e.repeat) return;
+  if(e.isComposing || e.repeat || !$("voiceWorkspace").hidden) return;
   if((e.metaKey || e.ctrlKey) && e.key==="Enter") {
     e.preventDefault();
     if($("linePanel").hidden) $("generate").click();
@@ -735,6 +749,7 @@ async function init() {
   renderList();view(!dirty() && project.rows.some(ready));
   if(location.protocol!=="file:") fetch("/api/personal/status").then(async r=>{
     $("personalLinks").hidden=!r.ok;
+    if(r.ok) studioNav.ready();
     if(r.ok){const status=await r.json();arranger.alignmentAvailable=status.enrolled && status.ready;$("alignWords").hidden=!arranger.alignmentAvailable;}
   }).catch(()=>{});
   if(project.pendingJob){
@@ -747,6 +762,11 @@ async function init() {
     catch(e){delete project.download;project.rows.forEach(r=>{delete r.remote;});save();say("Open Full script and choose Generate script to restore this narration.",true);}
   }
   busy=false;update();window.shorOpening?.finish();
+  const url = new URL(location.href), pick = url.searchParams.get("voice");
+  if (pick && available(pick) && !project.pendingJob) {
+    $("voice").value=pick;$("voice").onchange();view(false);
+    url.searchParams.delete("voice");window.history.replaceState(null,"",url);
+  }
 }
 ExportMenu.mount();
 ScriptBreaks.mount();
