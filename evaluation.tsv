@@ -1,0 +1,31 @@
+id	focus	script	listener_cue	candidate	rater	accent_1_5	naturalness_1_5	target_pass	heard_or_error	latency_ms
+01	Reel hook	একই জানালা, অথচ আলোটা এত আলাদা কেন?	Curious lift on কেন, one question.							
+02	Reel reveal	পর্দাটা সরালাম। এই তো সকালের আলো!	Pause at danda, then a warm reveal without shouting.							
+03	Contrast	প্রথমে ছায়াটা দেখুন, তারপর আলোটা।	Stress ছায়া then আলো, keep instruction calm.							
+04	List	ফোন, খাতা আর একটা সাদা কাপ নিন।	Three distinct objects, no pause inside সাদা কাপ.							
+05	Soft close	এবার আপনার পালা। কাল আবার দেখা হবে।	Gentle falling close, two thoughts.							
+06	Question pair	শুনতে পাচ্ছেন? এবার কেমন লাগছে?	Two questions with distinct contours.							
+07	Code-switch	Timeline-এ প্রথম clip-টা একটু ছোট করুন।	Natural Bangla suffixes after timeline and clip.							
+08	Code-switch	এই shot-এ background noise একটু বেশি।	Keep shot and background noise distinct, stress বেশি.							
+09	Initialism	AI দিয়ে rough cut বানিয়ে নিন।	AI as এ আই, smooth return to Bangla.							
+10	Initialism	USB কেবলটা লাগিয়ে export চাপুন।	ইউ এস বি, then an intelligible export.							
+11	Brand in context	CapCut খুলে নতুন project নিন।	CapCut and project intelligible in a Bangladeshi sentence.							
+12	Tech number	ভিডিওটা 1080p-তে save করুন।	Accept টেন এইটি পি or এক হাজার আশি পি, preserve resolution.							
+13	Person name	তানজিম আজ রিলের প্রথম লাইনটা পড়বে।	তানজিম as one name, natural ঢাকাই conversational pacing.							
+14	Person name	ঐশীর কণ্ঠে শেষ বাক্যটা শুনুন।	ঐশীর preserved, no added syllable.							
+15	Place name	শ্রীমঙ্গল থেকে মৌলভীবাজারের পথে চলেছি।	Both place names identifiable, no break inside compounds.							
+16	Place name	চট্টগ্রামের পতেঙ্গায় আজ মেঘ জমেছে।	চট্টগ্রাম and পতেঙ্গা, with suffixes intact.							
+17	Title & name	ডা. নাবিলা বিকেলে আসবেন।	Expand ডাক্তার, keep নাবিলা with title.							
+18	Amount	মাইকের দাম ৳১,২৫০।	এক হাজার দুইশ পঞ্চাশ টাকা, equivalent local variants acceptable.							
+19	Amount	বাকি আছে ১২ টাকা ৫০ পয়সা।	বারো টাকা পঞ্চাশ পয়সা, retain both units.							
+20	Amount	৳০.৫০ ফেরত পেলাম।	পঞ্চাশ পয়সা or শূন্য দশমিক পাঁচ শূন্য টাকা, same value.							
+21	Amount contrast	আগে ৮৫০ টাকা, এখন ৭৯৯ টাকা।	আটশ পঞ্চাশ then সাতশ নিরানব্বই টাকা in order.							
+22	Amount scale	বাজেট ১,২০,০০০ টাকা ধরা হয়েছে।	এক লাখ বিশ হাজার টাকা, preserve grouping.							
+23	Date	২১ ফেব্রুয়ারি ভোরে আমরা বের হব।	একুশ or একুশে ফেব্রুয়ারি, natural phrasing.							
+24	Date	ক্লাস শুরু ০৫/০৬/২০২৬ তারিখে।	Declared DD/MM/YYYY convention: পাঁচ জুন দুই হাজার ছাব্বিশ.							
+25	Time	রাত ৮:৩০-এ নতুন পর্ব আসবে।	রাত সাড়ে আটটায় or আটটা ত্রিশে, retain PM meaning.							
+26	Decimal	ক্লিপের দৈর্ঘ্য ৩.৫ সেকেন্ড।	তিন দশমিক পাঁচ or সাড়ে তিন সেকেন্ড.							
+27	Mixed digits	২টা take থেকে 1টা বেছে নিন।	দুটো টেক থেকে একটা, natural classifiers.							
+28	Instruction	রেকর্ড চাপুন… এবার একটু থামুন।	Audible pause after চাপুন, no spoken punctuation.							
+29	Correction A	আজ খুলনায় সকাল নয়টায় রেকর্ড করব।	Target নয়টায়. Compare rhythm and identity with item 30.							
+30	Correction B	আজ খুলনায় সকাল দশটায় রেকর্ড করব।	Only changed fact is দশটায়, preserve surrounding delivery.							

@@ -1,0 +1,53 @@
+"""Local formant synthesis. The child process writes one canonical PCM WAV to stdout."""
+import ctypes as C
+import io
+import os
+import sys
+import wave
+import neural_voice
+
+VOICES = {
+    **neural_voice.PRESETS,
+    "bn-steady": {"name": "সমান লয়", "detail": "Steady · 155 wpm", "speed": 155, "pitch": 47},
+    "bn-brisk": {"name": "দ্রুত লয়", "detail": "Brisk · 180 wpm", "speed": 180, "pitch": 55},
+}
+
+
+def synthesize(text, voice):
+    if voice in neural_voice.PRESETS:
+        return neural_voice.synthesize(text, voice)
+    from espeakng_loader import get_data_path, get_library_path
+
+    lib = C.CDLL(get_library_path())
+    lib.espeak_Initialize.argtypes = [C.c_int, C.c_int, C.c_char_p, C.c_int]
+    rate = lib.espeak_Initialize(2, 0, os.fsencode(get_data_path()), 0x8000)
+    if rate != 22050 or lib.espeak_SetVoiceByName(b"bn") != 0:
+        raise RuntimeError("Bengali voice or expected sample rate unavailable")
+    audio = bytearray()
+    callback_type = C.CFUNCTYPE(C.c_int, C.POINTER(C.c_short), C.c_int, C.c_void_p)
+
+    @callback_type
+    def receive(samples, count, _events):
+        if samples and count:
+            audio.extend(C.string_at(samples, count * 2))
+        return 0
+
+    lib.espeak_SetSynthCallback(receive)
+    lib.espeak_SetParameter(1, VOICES[voice]["speed"], 0)
+    lib.espeak_SetParameter(3, VOICES[voice]["pitch"], 0)
+    encoded = text.encode("utf-8") + b"\0"
+    lib.espeak_Synth.argtypes = [C.c_char_p, C.c_size_t, C.c_uint, C.c_int,
+                                 C.c_uint, C.c_uint, C.c_void_p, C.c_void_p]
+    result = lib.espeak_Synth(encoded, len(encoded), 0, 1, 0, 1, None, None)
+    if result or not audio:
+        raise RuntimeError("Bengali synthesis returned no audio")
+    output = io.BytesIO()
+    with wave.open(output, "wb") as wav:
+        wav.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+        wav.writeframes(audio)
+    return output.getvalue()
+
+
+if __name__ == "__main__":
+    phrase = sys.stdin.buffer.read().decode("utf-8")
+    sys.stdout.buffer.write(synthesize(phrase, sys.argv[1]))

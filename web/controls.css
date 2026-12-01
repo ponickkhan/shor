@@ -1,0 +1,155 @@
+/* Shared control surfaces. The editor view determines which render command is shown. */
+:root {
+  --control-face:#262b29; --control-hover:#313935; --control-line:#454e48;
+  --control-ink:#edf1ed; --control-dim:#b5bfb7; --control-active:#354c40;
+  --action:#ddeedf; --action-ink:#182a1c; --ring:#92bba1;
+  --control-shadow:0 1px 2px #0002; --field-radius:8px;
+}
+:root[data-theme=light] {
+  --control-face:#fff; --control-hover:#f1f5f0; --control-line:#ced6cf;
+  --control-ink:#202923; --control-dim:#526259; --control-active:#e4efe7;
+  --action:#254735; --action-ink:#fff; --ring:#497c5d;
+  --control-shadow:0 1px 2px #2135270c;
+}
+.workNav,.navUtilities,.lineCommands,#scriptTools,.scriptVoice{display:flex;align-items:center}
+.workNav{margin:0 var(--margin);justify-content:space-between;gap:12px;border-bottom:1px solid var(--control-line)}
+.workNav .switch{border:0;background:transparent;padding:0;gap:20px}
+.workNav .switch button{font:550 13px/1.3 var(--sans);border:0;border-radius:0;padding:10px 1px 12px;background:none;color:var(--control-dim);min-height:39px}
+.workNav .switch button[aria-pressed=true]{color:var(--control-ink);background:none}
+.workNav .switch button[aria-pressed=true]:after{content:"";display:block;position:absolute;bottom:-1px;left:0;right:0;height:2px;border-radius:2px;background:var(--ring)}
+.navUtilities{gap:8px}
+.workNav :is(#findLine,#productionToggle){color:var(--control-dim);border-radius:7px}
+html .workNav :is(#findLine,#productionToggle):hover{background:var(--control-hover)}
+.paper .paperbar{display:block;padding:12px 0;margin-inline:var(--margin);min-height:0;box-shadow:none;border-bottom:1px solid var(--line)}
+#scriptTools,#lineTools{width:100%;gap:12px;flex-wrap:wrap}
+#scriptTools{justify-content:space-between}
+.scriptVoice{gap:10px;min-width:0}
+.scriptVoice>span,#toolbarLine{display:block;font:500 12px/1.3 var(--sans);color:var(--control-dim);padding:0}
+#toolbarLine{font-variant-numeric:tabular-nums;white-space:nowrap}
+.paperbar #lineTools{border:0;padding:0;justify-content:flex-start}
+.lineCommands{gap:8px;margin-inline-start:auto}
+.paperbar #lineTools #renderClip,.paperbar #scriptTools #generate {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;height:auto;
+  padding:8px 14px;border:1px solid transparent;border-radius:var(--field-radius);font:600 13px/1.35 var(--sans);
+  background:var(--action);color:var(--action-ink);box-shadow:var(--control-shadow)
+}
+.paperbar #generate:before{display:none}
+.paperbar #lineTools #renderClip:hover:enabled,.paperbar #scriptTools #generate:hover:enabled{background:color-mix(in srgb,var(--action) 90%,var(--action-ink));color:var(--action-ink)}
+.paperbar #lineTools :is(#lineListen,#insertBreak){
+  height:38px;border:1px solid var(--control-line);border-radius:var(--field-radius);margin:0;
+  color:var(--control-ink);background:var(--control-face);padding:0 11px;box-shadow:var(--control-shadow)
+}
+.paperbar #lineTools #lineListen{width:38px;padding:0}
+.paperbar #lineTools :is(#lineListen,#insertBreak):hover:enabled{background:var(--control-hover)}
+.folioMeta #renderAll{border:0;border-radius:4px;color:var(--control-dim);padding:2px 0;background:none;font:550 12px/1.4 var(--sans);text-underline-offset:3px}
+.folioMeta #renderAll:hover:enabled{text-decoration:underline}
+.folioMeta #renderAll:after{content:" ↗";color:var(--ring)}
+.choice{position:relative;display:inline-flex;min-width:0;isolation:isolate}
+.choice>select{position:absolute!important;inset:0;z-index:-1;width:100%;height:100%;opacity:0;pointer-events:none}
+.choice .choiceTrigger,.paperbar #lineTools .choiceTrigger,.deck .playOptions .choiceTrigger,#mobilePlayback .playOptions .choiceTrigger {
+  display:inline-flex;align-items:center;justify-content:flex-start;gap:9px;min-width:0;height:38px;
+  padding:0 12px;color:var(--control-ink);background:var(--control-face);border:1px solid var(--control-line);
+  border-radius:var(--field-radius);box-shadow:var(--control-shadow);font:550 13px/1.35 var(--sans);white-space:nowrap
+}
+.choiceValue{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.choiceTrigger:after{content:"";width:6px;height:6px;flex:none;margin-left:4px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:translateY(-2px) rotate(45deg);opacity:.7}
+.choice .choiceTrigger:is(:hover:enabled,[aria-expanded=true]),.paperbar #lineTools .choiceTrigger:is(:hover:enabled,[aria-expanded=true]){background:var(--control-hover);color:var(--control-ink)}
+.choice.voiceChoice{max-width:min(255px,55vw)}
+.choice.voiceChoice .voiceSig{filter:none;color:var(--ring);background:linear-gradient(currentColor,currentColor) left center/2px 5px no-repeat,linear-gradient(currentColor,currentColor) 4px center/2px 12px no-repeat,linear-gradient(currentColor,currentColor) 8px center/2px 8px no-repeat,linear-gradient(currentColor,currentColor) right center/2px 4px no-repeat}
+.choiceMenu{
+  position:fixed;inset:auto;margin:0;width:max-content;min-width:min(155px,90vw);max-width:min(355px,calc(100vw - 16px));max-height:55dvh;
+  padding:5px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--control-line);border-radius:11px;
+  background:var(--menu-bg);color:var(--control-ink);box-shadow:0 10px 34px #101c1429,0 2px 6px #101c140f;
+}
+.voiceChoice .choiceMenu{width:min(316px,calc(100vw - 16px))}
+.choiceMenu button,#lineTools .choiceMenu button,.playOptions .choice .choiceMenu button,#clipDesk #mobilePlayback .choiceMenu button{
+  position:relative;display:block;height:auto;min-height:37px;width:100%;margin:0;padding:9px 30px 9px 10px;text-align:start;
+  background:transparent;color:var(--control-ink);border:0;border-radius:6px;font:550 13px/1.5 var(--sans);white-space:normal
+}
+.choiceMenu small{display:block;color:var(--control-dim);font:400 12px/1.5 var(--sans);margin-top:1px}
+.choiceMenu button[aria-checked=true]:after{content:"";position:absolute;right:13px;top:15px;width:5px;height:9px;border:solid var(--ring);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.choice .choiceMenu button:is(:hover,:focus-visible),#lineTools .choiceMenu button:is(:hover,:focus-visible),#clipDesk #mobilePlayback .choiceMenu button:is(:hover,:focus-visible){outline:none;background:var(--control-hover);color:var(--control-ink)}
+.choice .choiceMenu button:focus-visible{box-shadow:inset 0 0 0 1px var(--ring)}
+.deck .playOptions .choiceTrigger{height:32px;padding-inline:9px;font-variant-numeric:tabular-nums}
+#clipDesk .mixNumber,#trimPanel input,#breakEditor input,.jumpbar #jump,#lineFinder .findcue,.utility textarea{
+  color:var(--control-ink);background:var(--control-face);border:1px solid var(--control-line);
+  border-radius:var(--field-radius);box-shadow:var(--control-shadow)
+}
+#clipDesk .mixNumber{height:32px;padding-inline:8px;font-variant-numeric:tabular-nums}
+#clipDesk .mixNumber input{color:var(--control-ink);font-weight:550}
+#trimPanel input,#breakEditor input,.jumpbar #jump{height:34px;padding:4px 9px;appearance:textfield;font:550 13px var(--sans);font-variant-numeric:tabular-nums;text-align:right}
+:is(#trimPanel,#breakEditor,.jumpbar) input::-webkit-inner-spin-button{appearance:none}
+#lineFinder .findcue{padding:5px 10px;gap:7px}
+#cueSearch:focus-visible{outline:0}
+#clipDesk .editGrid{gap:8px}
+#clipDesk .editGrid button,#clipDesk .orderTools button,.scriptfoot button,.utility button,.breakFoot button,#trimReset,.jumpbar button {
+  border:1px solid var(--control-line);border-radius:var(--field-radius);background:var(--control-face);color:var(--control-ink);
+  min-height:34px;padding-inline:11px;box-shadow:var(--control-shadow)
+}
+#clipDesk .editGrid button{min-height:53px}
+#clipDesk .orderTools{gap:8px}
+#clipDesk .mixFader{min-height:40px}
+#clipDesk .clipSection{padding-block:16px}
+#clipDesk .mixFader input[type=range]{height:32px}
+#exportSettings{padding:17px 20px 20px}
+.exportRow{min-height:48px}
+#exportPanel .formatSwitch{border-radius:var(--field-radius);padding:3px}
+#exportPanel .formatSwitch button{padding:7px 12px;border-radius:5px}
+#exportPanel #export{min-height:40px;border-radius:var(--field-radius)}
+body :where(button,input,select):focus-visible,.paperbar #lineTools button:focus-visible,.paperbar button:focus-visible,.workNav button:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+#clipDesk .mixNumber:focus-within,#lineFinder .findcue:focus-within{outline:2px solid var(--ring);outline-offset:2px}
+@media(max-width:720px){
+  .paper .paperbar{padding-block:10px}
+  .workNav .switch{gap:15px}.workNav .switch button{font-size:12px}
+  .navUtilities{gap:1px}.scriptVoice{gap:7px}#scriptTools,#lineTools{gap:8px}
+  #lineTools #toolbarLine{display:none}
+  .lineCommands{gap:6px}
+  .paperbar #lineTools #insertBreak{width:38px;padding:0}
+  #insertBreak>span{display:none}
+  #lineTools .voiceChoice{flex:1;max-width:220px}
+  #lineTools .voiceChoice .choiceTrigger{max-width:100%}
+  #scriptTools .voiceChoice{max-width:32vw}
+  .folioMeta{display:grid}
+}
+@media(max-width:365px){
+  .lineCommands{gap:4px}.paperbar #lineTools #renderClip{padding-inline:8px}
+  .workNav .switch{gap:9px}.paperbar .choice .choiceTrigger{padding-inline:8px;gap:5px}
+}
+@media(forced-colors:active){.choiceMenu button[aria-checked=true]:after{border-color:Highlight}.workNav .switch [aria-pressed=true]{text-decoration:underline}}
+
+/* Keep the two playback scopes in the player, including on narrow screens. */
+.scopeShelf{display:contents}
+.deck .track{grid-column:1;grid-row:1;gap:4px;align-items:stretch}
+.scopeCaption,.scopeActions{display:flex;align-items:center;gap:7px;min-width:0}
+.scopeCaption{min-height:15px}
+.scopeCaption #now{white-space:nowrap;font:600 12px/1.25 var(--sans)}
+.scopeCaption #locate{margin-inline-start:auto;font-size:11px;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
+.deck .track #monitorVoice{display:none}
+.deck .track .scopeActions button{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:28px;padding:3px 9px;
+  background:var(--control-face);border:1px solid var(--control-line);border-radius:6px;
+  color:var(--control-ink);font:550 12px/1.2 var(--sans);white-space:nowrap
+}
+.deck .track .scopeActions button:hover:enabled{background:var(--control-hover)}
+.deck .track .scopeActions #loopClip[aria-pressed=true]{background:var(--control-active);border-color:var(--ring);color:var(--control-ink)}
+#loopClip[aria-pressed=true]:before{content:"";width:7px;height:7px;background:currentColor;border-radius:1px}
+.scopeActions #playAll:before{content:"";border-block:4px solid transparent;border-inline-start:6px solid currentColor}
+.deck{grid-template-columns:minmax(182px,auto) auto auto minmax(26px,1fr) auto auto auto}
+.deck .transport{grid-column:2;grid-row:1}.deck .playOptions{grid-column:5;grid-row:1}
+.deck .zoomTools{grid-column:6;grid-row:1}.deck #toolsToggle{grid-column:7;grid-row:1}
+@media(max-width:720px){
+  .deck{grid-template-columns:auto auto minmax(0,1fr) auto;row-gap:4px;padding-bottom:6px}
+  .deck .transport{grid-area:1/1}.deck #toolsToggle{grid-area:1/4}
+  .deck .scopeShelf{grid-area:2/1/3/-1;display:flex;align-items:center;justify-content:space-between;gap:5px}
+  .deck .track{display:flex;align-items:flex-start;flex-direction:column;gap:3px}
+  .deck .scopeActions{gap:5px}
+  .deck .track .scopeActions button{min-height:28px;padding-inline:8px;font-size:11px}
+  .deck .scopeCaption #now,.deck .scopeCaption #locate{font-size:11px}
+  .deck .zoomTools{flex:none}
+}
+
+.scopeCaption #scopeHint,.deck .scopeCaption #monitorVoice{font:11px/1.3 var(--sans);color:var(--control-dim);white-space:nowrap}
+.scopeCaption #scopeHint:empty{display:none}
+@media(min-width:721px){
+  .scopeCaption #scopeHint:empty + #monitorVoice:not(:empty){display:block;overflow:hidden;text-overflow:ellipsis;max-width:92px}
+}
