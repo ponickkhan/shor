@@ -9,6 +9,7 @@ Run commands from the checkout containing `studio.py`. Python 3.11 is the tested
 | `requirements-piper.txt` and Bengali Piper model | Optional neural preset |
 | `requirements-personal.txt`, model weights, microphone and Node on PATH | Apple Silicon personal voice and whole-script jobs |
 | LAME executable on PATH | Optional MP3 export |
+| FFmpeg and macOS Google Chrome | Optional synthetic microphone enrollment test |
 | Node and `requirements-dev.txt` with Chromium | Development and browser regression tests |
 
 ## Start the editor

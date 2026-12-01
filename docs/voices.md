@@ -45,10 +45,12 @@ Both verification and narration run with Hugging Face offline mode enabled. The 
 
 The Episode 6 option is specific to an existing local reference. A fresh checkout uses **My voice** after enrollment. Node must be on the launching terminal’s PATH for full-script personal jobs. Check with `node --version`.
 
-The local browser integration test uses a temporary profile and a synthesized formant-voice fixture. With Google Chrome installed, run:
+The enrollment test uses a temporary profile and a synthesized microphone fixture. It needs Google Chrome in the macOS Applications folder and FFmpeg on PATH (check `ffmpeg -version`). Run:
 
 ```sh
 .own-venv/bin/pip install -r requirements-dev.txt
 .own-venv/bin/python tests/personal_trial.py
+.own-venv/bin/python tests/full_script.py
 ```
 
+The second test exercises the local API, word alignment, selective regeneration and whole-script WAV export using an isolated synthetic reference.
