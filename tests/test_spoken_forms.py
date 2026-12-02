@@ -17,5 +17,33 @@ assert phrases("দেখেন কাণ্ড, কর্ক পড়ল ল�
 opening, finish = phrases("এই যে shots লিখেছি, চার আর পাঁচ এক জোড়া।")
 assert opening == "এই যে shots लिखेछी"
 assert "পাচ্" in finish and "ঁ" not in finish
-assert "ঁ" in phrases("কর্ক গেল পাঁচ মিটার।")[0]
+for line, spoken in [
+    ("এর মান মাইনাস পাঁচ।", "এর মান মাইনাস पाच।"),
+    ("কর্ক গেল পাঁচ মিটার।", "কর্ক্ গেল পাচ্ মিটার।"),
+    ("পাঁচ, পাঁচ!", "পাচ্, পাচ্!"),
+]:
+    assert phrases(line) == [spoken]
+    assert cache_input(line).endswith("\n" + spoken)
+assert phrases("পাঁচিল।") == ["পাঁচিল।"]
+distance = "প্রথম লাইনে মডেল বলল তিন মিটার, আসলে গিয়েছিল পাঁচ।"
+decimal = "মাইনাস পাঁচ থেকে হলো মাইনাস পাঁচ দশমিক এক।"
+for original in (distance,decimal):
+    assert phrases(original) == phrases(unicodedata.normalize("NFD",original))
+    assert cache_input(original) != original
+assert phrases(distance)[0].endswith("আশোলে গিয়েছিল পাচ্।")
+assert phrases(decimal) == ["মাইনাস পাচ্ থেকে হলো", "মাইনাস পাচ্ দশমিক এক।"]
+for script,spoken in [
+    ("আটাশবারে নামল নয়ে।", "আটাশ বারে নাম্‌লো নোয়ে।"),
+    ("এটাই batch update।", "এটাই ব্যাচ্‌আপডেইট।"),
+    ("দুই শট দেখে", "दुई শট্ দেখে"),
+    ("len দিয়ে", "লেন দিয়ে"),
+    ("update।", "আপডেইট।"),
+    ("max শূন্য", "ম্যাক্স শূন্য"),
+    ("sum দিয়ে শূন্য আর দুই যোগ করি।", "साम्म् দিয়ে শূন্য আর দুই যোগ করি।"),
+]:
+    assert phrases(script) == [spoken]
+    assert cache_input(script) != script
+assert phrases("len বলছে লিস্টে দুটো সংখ্যা।") == ["লেন বোল্‌ছে", "লিস্টে দুটো সংখ্যা।"]
+for identifier in ("length","maximum", "summary", "updated", "batch_size", "max_value"):
+    assert cache_input(identifier) == identifier
 print("Episode reading and cache regression cases passed")

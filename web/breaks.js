@@ -32,6 +32,8 @@ const ScriptBreaks = (() => {
     editing = row; anchor = handle;
     $("breakHeading").textContent = "Break after line " + String(project.rows.indexOf(row) + 1).padStart(2,"0");
     $("clipGap").value = (row.gapMs ?? normal) / 1000;
+    for(const button of $("breakPresets").children)
+      button.setAttribute("aria-pressed",String(Number(button.value)===(row.gapMs ?? normal)));
     $("breakEditor").showPopover(); position(); $("clipGap").focus(); $("clipGap").select();
   }
   function insert(row, handle) {
@@ -107,6 +109,13 @@ const ScriptBreaks = (() => {
         say("Set break to " + duration(ms) + ".");
       }
     }
+    for(const ms of [0,100,300,500,1000,3000]){
+      const preset=document.createElement("button");
+      preset.type="button";preset.value=ms;preset.textContent=ms ? duration(ms) : "None";
+      preset.onclick=()=>finish(ms);
+      $("breakPresets").append(preset);
+    }
+    $("stripView").addEventListener("scroll",position,{passive:true});
     panel.onsubmit = event => {event.preventDefault(); finish(Math.round($("clipGap").valueAsNumber * 1000));};
     $("breakReset").onclick = () => finish(normal);
     panel.addEventListener("toggle", () => {
@@ -115,5 +124,5 @@ const ScriptBreaks = (() => {
     document.querySelector(".paper").addEventListener("scroll", position, {passive:true});
     window.addEventListener("resize", position);
   }
-  return {mount,bind,paint};
+  return {mount,bind,paint,edit};
 })();

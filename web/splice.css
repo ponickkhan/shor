@@ -337,7 +337,8 @@ body.compactTrack:has(.dock){--lane-height:40px}
 @media(max-width:720px){.scriptSettings{margin-bottom:6px;gap:3px}.voiceSetting{gap:3px}.voiceSetting>label{font-size:11px}.voiceSetting .masterVoice{max-width:clamp(92px,32vw,160px)}#findLine{white-space:nowrap}.mast{grid-template-columns:auto minmax(0,1fr) auto}}
 
 .lineAudition{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#auditionLine{display:flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid #414943;border-radius:15px;color:#e3ebe2;font:500 11px var(--sans)}
+.lineAudition #clipRange{margin-inline-end:auto}
+#retakeLine:not([hidden]),#auditionLine{display:flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid #414943;border-radius:15px;color:#e3ebe2;font:500 11px var(--sans)}
 #auditionLine:before{content:"";border-block:4px solid transparent;border-left:6px solid currentColor}
 #auditionLine[data-playing=true]:before{border:0;width:7px;height:8px;background:linear-gradient(to right,currentColor 35%,transparent 35% 65%,currentColor 65%)}
 #muteLine[aria-pressed=true] svg{background:linear-gradient(45deg,transparent 45%,currentColor 46% 53%,transparent 54%)}

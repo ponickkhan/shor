@@ -4,6 +4,12 @@ import unicodedata
 
 # These are audition readings for the reel, including the creator's preferred final consonants.
 READINGS = {
+    "batch update": "ব্যাচ্‌আপডেইট",
+    "update": "আপডেইট",
+    "max": "ম্যাক্স",
+    "sum": "साम्म्",
+    "len": "লেন",
+    "দুই শট দেখে": "दुई শট্ দেখে",
     "পার হবে": "পার্ হবে",
     "বলছে": "বোল্‌ছে",
     "কাণ্ড": "কান্ডো",
@@ -15,7 +21,10 @@ READINGS = {
     "লিখেছি": "লিখে-ছি",
     "shots লিখেছি": "[SH AA1 T S] লিখে-ছি",
     "চার আর পাঁচ এক জোড়া": "চার আর পাচ্ এক জোড়া",
-    "পাঁচ": "পাঁচ্",
+    "পাঁচ": "পাচ্",
+    "এর মান মাইনাস পাঁচ": "এর মান মাইনাস पाच",
+    "আসলে গিয়েছিল পাঁচ": "আশোলে গিয়েছিল পাচ্",
+    "আটাশবারে নামল নয়ে": "আটাশ বারে নাম্‌লো নোয়ে",
     "পরের লাইনে": "পরের্ লাইনে",
     "কম ধরেছে": "কম্ ধরে-ছে",
     "কোন শটের": "কোন্ শটের",
@@ -43,8 +52,23 @@ def is_shots_line(text):
     return SHOTS_LINE.fullmatch(unicodedata.normalize("NFC",text.strip())) is not None
 
 
+DECIMAL_CHANGE = re.compile(r"মাইনাস পাঁচ থেকে হলো মাইনাস পাঁচ দশমিক এক[।.]?")
+
+
+def is_decimal_change(text):
+    return DECIMAL_CHANGE.fullmatch(unicodedata.normalize("NFC", " ".join(text.split()))) is not None
+
+
+def is_len_line(text):
+    return " ".join(text.split()).rstrip("।.") == "len বলছে লিস্টে দুটো সংখ্যা"
+
+
 def phrases(text):
     normalized = unicodedata.normalize("NFC",text)
+    if is_len_line(normalized):
+        return ["লেন বোল্‌ছে", "লিস্টে দুটো সংখ্যা।"]
+    if is_decimal_change(normalized):
+        return ["মাইনাস পাচ্ থেকে হলো", "মাইনাস পাচ্ দশমিক এক।"]
     if is_shots_line(normalized):
         return ["এই যে shots लिखेछी", "চার আর পাচ্ এক জোড়া।"]
     if is_cork_exclamation(normalized):

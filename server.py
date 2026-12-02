@@ -18,7 +18,7 @@ STATIC = BASE / "web"
 SLOTS = threading.BoundedSemaphore(2)
 
 
-def render(text, voice):
+def render(text, voice, regenerate=False):
     return subprocess.run([sys.executable, str(BASE / "engine.py"), voice],
                           input=text.encode("utf-8"), capture_output=True,
                           timeout=90 if voice in PRESETS else 25, check=True).stdout
@@ -74,6 +74,9 @@ class EditorHandler(BaseHTTPRequestHandler):
             text, voice = request["text"], request["voice"]
             if not isinstance(text, str) or not text.strip() or len(text) > 1600 or voice not in VOICES:
                 raise ValueError()
+            regenerate = request.get("regenerate", False)
+            if not isinstance(regenerate, bool):
+                raise ValueError()
             text.encode("utf-8")
         except (KeyError, ValueError, TypeError):
             return self.answer(400, {"error": "Choose a preset and enter 1–1,600 characters."})
@@ -82,7 +85,11 @@ class EditorHandler(BaseHTTPRequestHandler):
         if not SLOTS.acquire(blocking=False):
             return self.answer(429, {"error": "Both workers are busy. Try again."})
         try:
-            self.answer(200, render(text, voice), "audio/wav")
+            self.answer(200, render(text, voice, regenerate=regenerate), "audio/wav")
+        except BlockingIOError as error:
+            self.answer(429, {"error": str(error)})
+        except subprocess.TimeoutExpired as error:
+            self.answer(503, {"error": f"The local worker timed out after {error.timeout} seconds. Retry this line."})
         except subprocess.SubprocessError:
             self.answer(503, {"error": "Speech worker failed. Retry this segment."})
         finally:

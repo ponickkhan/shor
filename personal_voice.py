@@ -6,6 +6,7 @@ import os
 import re
 import audioop
 from pathlib import Path
+import secrets
 import sqlite3
 import subprocess
 import sys
@@ -142,7 +143,7 @@ def recognize(data):
     return recognizer(samples, generate_kwargs={"language":"en","task":"transcribe","max_new_tokens":100})["text"]
 
 
-def prepare_renderer(reference, episode=False):
+def prepare_renderer(reference, episode=False, seed=621):
     import numpy as np
     import torch
     from scipy.signal import resample_poly
@@ -160,20 +161,24 @@ def prepare_renderer(reference, episode=False):
             text="তোমার অর্ডারে বললো, বারো মিনিট।"
             options={"duration":2.15}
         if episode:
-            torch.manual_seed(621)
+            torch.manual_seed(seed)
             if device=="mps":
-                torch.mps.manual_seed(621)
+                torch.mps.manual_seed(seed)
         with torch.inference_mode():
             parts = episode_readings.phrases(text) if episode else [text]
             chunks = []
             exclamation = episode and episode_readings.is_cork_exclamation(text)
             shots_line = episode and episode_readings.is_shots_line(text)
+            decimal_change = episode and episode_readings.is_decimal_change(text)
+            len_line = episode and episode_readings.is_len_line(text)
             for index, part in enumerate(parts):
                 language = "bn"
                 if shots_line:
                     # Render everything before the comma together so the model can connect the words.
                     options = {"duration":(1.38,1.25)[index]}
-                    torch.manual_seed(621)
+                    torch.manual_seed(seed)
+                if len_line:
+                    options = {"duration":0.94} if index == 0 else {"speed":0.8}
                 if exclamation:
                     # A quick opening reaction and a separate, more deliberate landing.
                     options = {"duration":0.92 if index==0 else 1.55}
@@ -181,8 +186,8 @@ def prepare_renderer(reference, episode=False):
                 chunk = resample_poly(np.asarray(audio).flatten(),147,160)
                 if not chunk.size or not np.isfinite(chunk).all() or np.max(np.abs(chunk)) < .001:
                     raise ValueError("Empty synthesis")
-                if shots_line:
-                    # Remove synthesized edge padding before timing the two clause boundaries.
+                if shots_line or decimal_change or len_line:
+                    # Time the join from the spoken edges of the two clauses.
                     speech = np.flatnonzero(np.abs(chunk) > 0.009)
                     if speech.size:
                         padding = 220
@@ -198,6 +203,10 @@ def prepare_renderer(reference, episode=False):
                     pause_ms = 120 if exclamation else episode_readings.PAUSE_MS
                     if shots_line:
                         pause_ms = 220
+                    if decimal_change:
+                        pause_ms = 85
+                    if len_line:
+                        pause_ms = 45
                     chunks.append(np.zeros(round(22050*pause_ms/1000)))
                 chunks.append(chunk)
         samples = np.concatenate(chunks)
@@ -217,8 +226,11 @@ if __name__ == "__main__":
     mode = sys.argv[1]
     if mode == "verify":
         print(recognize(sys.stdin.buffer.read()))
-    elif mode in ("render","episode"):
-        current = episode_reference() if mode=="episode" else narration_reference()
+    elif mode in ("render","episode","episode-retake"):
+        episode = mode in ("episode", "episode-retake")
+        current = episode_reference() if episode else narration_reference()
         if current is None:
             raise SystemExit("Enrollment required")
-        sys.stdout.buffer.write(prepare_renderer(current[:2], episode=mode=="episode")(sys.stdin.buffer.read().decode()))
+        seed = secrets.randbits(32) if mode == "episode-retake" else 621
+        render = prepare_renderer(current[:2], episode=episode, seed=seed)
+        sys.stdout.buffer.write(render(sys.stdin.buffer.read().decode()))

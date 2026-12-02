@@ -52,6 +52,19 @@ def main():
             page.click("#generate")
             expect(page.locator("#playAll")).to_be_enabled(timeout=30000)
             expect(page.locator(".slice")).to_have_count(3)
+            # Timeline joins occupy the exact silence interval, including a butt join at zero.
+            baseline=audio(page)
+            joins=page.locator(".timelineJoin")
+            expect(joins).to_have_count(2)
+            joins.first.click()
+            page.get_by_role("button",name="None",exact=True).click()
+            assert len(baseline)-len(audio(page))==3308
+            assert joins.first.bounding_box()["width"]==0
+            joins.first.focus();joins.first.press("Enter")
+            page.locator('#breakPresets button[value="300"]').click()
+            assert len(audio(page))-len(baseline)==6615-3308
+            page.click("#undoMix");page.click("#undoMix")
+            assert audio(page)==baseline
             # A saved project from the old renderer can still have coarse 96-bar previews.
             page.wait_for_function("project.rows.every(r=>r.peaks instanceof Int8Array)")
             initial=audio(page)
@@ -100,6 +113,23 @@ def main():
             page.click("#undoMix");assert audio(page)==initial
             page.click("#redoEdit");assert audio(page)==trimmed
             page.click("#undoMix");assert audio(page)==initial
+            # Leave a nonzero scroll position before fitting. A second click restores both values.
+            for _ in range(4):
+                page.click("#zoomIn")
+            viewport=page.locator("#stripView")
+            viewport.evaluate("v=>v.scrollLeft=121")
+            before_fit=page.evaluate("[arranger.scale,document.querySelector('#stripView').scrollLeft]")
+            if before_fit[1]==0:
+                page.set_viewport_size({"width":600,"height":800})
+                viewport.evaluate("v=>v.scrollLeft=121")
+                before_fit=page.evaluate("[arranger.scale,document.querySelector('#stripView').scrollLeft]")
+            assert before_fit[1]>0
+            page.click("#fitTrack")
+            expect(page.locator("#fitTrack")).to_have_text("Unfit")
+            page.locator("#fitTrack").press("Enter")
+            expect(page.locator("#fitTrack")).to_have_text("Fit")
+            assert page.evaluate("[arranger.scale,document.querySelector('#stripView').scrollLeft]")==before_fit
+            page.set_viewport_size({"width":1280,"height":800})
             page.click("#fitTrack")
             assert page.evaluate("document.querySelector('#stripView').scrollWidth<=document.querySelector('#stripView').clientWidth+2")
             height=page.locator("#stripView").bounding_box()["height"]

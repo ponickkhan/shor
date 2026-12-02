@@ -29,3 +29,7 @@
 #editorHistory svg{width:18px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .studioVoices #editorHistory{display:none}
 @media(max-width:480px){#editorHistory{padding-inline-start:4px;gap:0}#editorHistory button{width:27px}.mast:has(#studioNav){gap:4px;padding-inline:6px}}
+@media(max-width:380px){
+  #studioNav a{padding-inline:6px}
+  .mast #openExport{padding-inline:8px;gap:4px}
+}

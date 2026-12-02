@@ -30,12 +30,21 @@ const AudioFiles = (() => {
     const frequency = 220 + hash % 250;
     return pack(Int16Array.from({length}, (_, i) => Math.round(2500 * Math.sin(i * 2 * Math.PI * frequency / rate) * Math.sin(Math.PI*i/length)**2)));
   }
-  async function synth(text, voice) {
+  async function synth(text, voice, regenerate=false) {
     if (voice === "tone") return tone(text);
-    const response = await fetch("/api/render", {method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({text,voice})});
-    if (!response.ok) throw Error((await response.json()).error || "Render failed.");
-    return response.blob();
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), 315000);
+    try {
+      const response = await fetch("/api/render", {method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({text,voice,regenerate}), signal:controller.signal});
+      if (!response.ok) throw Error((await response.json()).error || "Render failed.");
+      return await response.blob();
+    } catch (error) {
+      if (controller.signal.aborted) throw Error("The local renderer stopped responding. Retry this line.");
+      throw error;
+    } finally {
+      clearTimeout(deadline);
+    }
   }
   const gapAfter = row => Math.round(rate * (row?.gapMs ?? 150) / 1000);
   function hasMix(row) {

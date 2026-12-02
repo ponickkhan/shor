@@ -65,7 +65,7 @@ html[data-theme="light"] {
   & .mixFader input::-moz-range-progress{background:#3b5746}
   & .mixFader input::-webkit-slider-thumb,& #zoomSlider::-webkit-slider-thumb{background:#253c2c}
   & .mixFader input::-moz-range-thumb,& #zoomSlider::-moz-range-thumb{background:#253c2c}
-  & #clipDesk .clipSection button,& #auditionLine,& #trimPanel button{color:var(--text);background:var(--surface);border-color:var(--edge)}
+  & #clipDesk .clipSection button,& #auditionLine,& #retakeLine,& #trimPanel button{color:var(--text);background:var(--surface);border-color:var(--edge)}
   & #clipDesk .clipSection button:hover:enabled{background:var(--surface-hover)}
   & #clipDesk #muteLine[aria-pressed=true]{background:#f3decc}
   & #clipDesk #muteLine[aria-pressed=true] svg{stroke:#843c13}

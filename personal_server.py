@@ -310,11 +310,15 @@ class PersonalEditor(server.EditorHandler):
 preset_render = server.render
 
 
-def render(text, key):
+def render(text, key, regenerate=False):
     if key not in (voice.VOICE, voice.EPISODE):
         return preset_render(text, key)
-    with LOCK:
-        return voice.run_worker("episode" if key==voice.EPISODE else "render", text.encode(), 300)
+    if not LOCK.acquire(blocking=False):
+        raise BlockingIOError("The personal voice worker is busy. Retry when it finishes.")
+    try:
+        return jobs.render_line(text, key, regenerate=regenerate)
+    finally:
+        LOCK.release()
 
 
 if __name__ == "__main__":

@@ -346,15 +346,20 @@ function renderList() {
   }
   update();
 }
-async function renderTakes(rows) {
+async function renderTakes(rows,{regenerate=false}={}) {
   if (busy || dirty()) return;
   busy=true;update();
-  let r, captured=false;
+  let r, timer, captured=false;
   try {
     for (r of rows) {
       const idx=project.rows.indexOf(r)+1;
       renderingLine=r.id;update(r);say("Rendering line "+idx+"…");
-      const clip=await AudioFiles.synth(r.text,r.voice);
+      const started=Date.now();
+      const label=$("lineRenderLabel");
+      label.textContent="Rendering…";
+      timer=setInterval(()=>{label.textContent="Rendering · "+Math.floor((Date.now()-started)/1000)+"s";},1000);
+      const clip=await AudioFiles.synth(r.text,r.voice,regenerate);
+      clearInterval(timer);
       await AudioFiles.unpack(clip);
       if(selected===r.id)clearPreview();
       if(!captured){editHistory.record("rendered takes");captured=true;}
@@ -363,7 +368,7 @@ async function renderTakes(rows) {
     say(rows.length===1?"Take ready to listen.":rows.length+" takes rendered.");
     return true;
   } catch (e) {say("Segment "+(project.rows.indexOf(r)+1)+" could not render. "+e.message,true);}
-  finally {renderingLine="";busy=false;update();}
+  finally {clearInterval(timer);renderingLine="";busy=false;update();}
 }
 $("source").oninput=()=>{if(project.draft===$("source").value)return;editHistory.record("script text",$("source"));if($("player").getAttribute("src"))clearPreview();project.draft=$("source").value;say();update();save();};
 $("undo").onclick=()=>{editHistory.record("discarded draft");project.draft=project.applied;$("source").value=project.draft;say();update();save();};
@@ -717,6 +722,9 @@ document.addEventListener("keydown",e=>{
     e.preventDefault();
     if($("linePanel").hidden) $("generate").click();
     else $("renderClip").click();
+  } else if(e.key.toLowerCase()==="s" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey &&
+      !e.target.closest("input,textarea,select,[contenteditable],[popover]:popover-open")) {
+    if(!$("timelineSplit").disabled){e.preventDefault();$("timelineSplit").click();}
   } else if(e.code==="Space" && !e.target.closest("textarea,input,select,button,a,[contenteditable]")) {
     e.preventDefault(); $("toggle").click();
   }

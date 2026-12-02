@@ -6,7 +6,7 @@
   <script src="theme.js"></script>
   <link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="splice.css"><link rel="stylesheet" href="opening.css"><link rel="stylesheet" href="export.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="controls.css"><script defer src="choices.js"></script>
   <script defer src="audio.js"></script><script defer src="split.js"></script>
-  <script defer src="cues.js"></script><script defer src="transport.js"></script><script defer src="trim.js"></script><script defer src="breaks.js"></script><script defer src="arranger.js"></script><script defer src="inspector.js"></script><script defer src="export.js"></script><script defer src="studio-nav.js"></script><script defer src="editor-history.js"></script><script defer src="editor.js"></script><link rel="stylesheet" href="workspace.css">
+  <script defer src="cues.js"></script><script defer src="transport.js"></script><script defer src="trim.js"></script><script defer src="breaks.js"></script><script defer src="arranger.js"></script><script defer src="inspector.js"></script><script defer src="export.js"></script><script defer src="studio-nav.js"></script><script defer src="editor-history.js"></script><script defer src="editor.js"></script><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="timeline.css">
 </head>
 <body>
 <header class="mast">
@@ -38,7 +38,7 @@
 <main class="layout">
 <section id="clipDesk" aria-label="Edit speech">
 <div class="inspectorHead"><h2>Edit speech</h2><button id="closeTools" aria-label="Close speech controls">×</button></div>
-<div class="clipDetail"><div class="lineStamp"><span id="clipIndex"></span><span id="trimLength">—</span></div><p id="lineExcerpt" dir="auto"></p><div class="lineAudition"><span id="clipRange" title="Clip position on the episode timeline"></span><button id="auditionLine">Listen</button></div></div>
+<div class="clipDetail"><div class="lineStamp"><span id="clipIndex"></span><span id="trimLength">—</span></div><p id="lineExcerpt" dir="auto"></p><div class="lineAudition"><span id="clipRange" title="Clip position on the episode timeline"></span><button id="retakeLine" hidden title="Generate a fresh take of the selected line">Regenerate</button><button id="auditionLine">Listen</button></div></div>
   <section class="clipSection mixSection">
     <h3>Playback</h3>
     <div class="mixFader"><button id="muteLine" title="Mute line" aria-label="Mute line" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 15h4v-5H3zm6 0 6 4V5l-6 4m9-1q4 4 0 8"/></svg></button><label for="clipGain">Volume</label><div class="mixNumber"><input type="number" id="clipGainValue" aria-label="Line volume in decibels" min="-36" max="6" step="1" value="0"><span>dB</span></div>
@@ -89,7 +89,7 @@
       <div class="paperbar"><div id="scriptTools" role="group" aria-label="Full script actions"><div class="scriptVoice"><span>Script voice</span><div class="choice voiceChoice"><button type="button" class="choiceTrigger" id="voiceButton" aria-label="Narration voice"><span class="voiceSig" aria-hidden="true"></span><span class="choiceValue" id="voiceName"></span></button><select id="voice" aria-label="Narration voice"></select></div></div><button id="generate" class="primary" title="Generate the full script using the narration voice">Generate script</button></div><div id="lineTools" role="group" aria-label="Selected line actions" hidden>
         <span id="toolbarLine"></span>
         <div class="choice voiceChoice"><button type="button" class="choiceTrigger" id="lineVoiceButton" aria-label="Voice for this line"><span class="voiceSig" aria-hidden="true"></span><span class="choiceValue" id="barVoiceName"></span></button><select id="lineVoice" aria-label="Voice for this line"></select></div>
-        <div class="lineCommands"><button id="renderClip" title="Generate selected line (⌘/Ctrl Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 0 0-14 3m0 5a8 8 0 0 0 14-3M19 3v5h-5M5 21v-5h5"/></svg>Generate line</button>
+        <div class="lineCommands"><button id="renderClip" title="Generate selected line (⌘/Ctrl Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 0 0-14 3m0 5a8 8 0 0 0 14-3M19 3v5h-5M5 21v-5h5"/></svg><span id="lineRenderLabel">Generate line</span></button>
         <button id="lineListen" aria-label="Listen to selected line" title="Listen to selected line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg></button>
         <button id="insertBreak" aria-label="Insert break" draggable="true" title="Insert a break here or drag to another line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7v10m4-13v16m4-12v8m4-5h6m-3-3v6"/></svg><span>Insert break</span></button>
       </div></div></div>
@@ -100,8 +100,9 @@
       </div><div class="scriptfoot"><button id="filePick">Import .txt</button><input hidden type="file" id="scriptFile" accept=".txt,text/plain">
         <button id="undo" hidden>Discard source edits</button><span id="scriptInfo"></span><button id="split">Edit lines →</button>
       </div></div>
-      <form id="breakEditor" popover aria-labelledby="breakHeading"><div class="breakTitle"><strong id="breakHeading">Break duration</strong><button type="button" popovertarget="breakEditor" popovertargetaction="hide" aria-label="Close break editor">×</button></div>
-        <label>Duration <span><input id="clipGap" aria-label="Break duration in seconds" type="number" min="0" max="10" step="0.01" required> s</span></label>
+      <form id="breakEditor" role="dialog" popover aria-labelledby="breakHeading"><div class="breakTitle"><strong id="breakHeading">Break duration</strong><button type="button" popovertarget="breakEditor" popovertargetaction="hide" aria-label="Close break editor">×</button></div>
+        <div id="breakPresets" role="group" aria-label="Gap presets"></div>
+    <label>Custom duration <span><input id="clipGap" aria-label="Break duration in seconds" type="number" min="0" max="10" step="0.01" required> s</span></label>
         <div class="breakFoot"><button type="button" id="breakReset">Restore default</button><button type="submit">Apply</button></div></form>
       <div id="linePanel" hidden><div id="segments"></div></div>
     </section>
@@ -113,7 +114,7 @@
     <svg class="heightGlyph" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <path class="reduce" d="M6.5 3.5 10 7l3.5-3.5M6.5 16.5 10 13l3.5 3.5"/><path class="expand" d="M6.5 7 10 3.5 13.5 7M6.5 13l3.5 3.5 3.5-3.5"/>
     </svg>
-  </button></div><div class="stripArea"><div class="rulerBox"><canvas id="ruler" height="23" aria-label="Timeline time ruler"></canvas></div>
+  </button></div><div class="stripArea"><div class="rulerBox"><canvas id="ruler" height="23" aria-label="Timeline time ruler"></canvas><span id="rulerTime" aria-hidden="true" hidden></span></div>
 <div id="stripView" aria-label="Voice timeline"><div id="strip"></div><div id="needle" aria-hidden="true"></div></div></div></div>
 <div class="deck">
   <div class="playCluster"><div class="transport"><button id="previous" aria-label="Preview previous line" title="Previous line"><svg viewBox="0 0 24 24"><path d="M5 5v14m13-14L8 12l10 7z"/></svg></button>
@@ -131,7 +132,7 @@
   <div class="scrubShelf">
   <div class="timeline"><div class="rail"><div id="playhead"></div><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek in audio"></div>
   </div>
-  <div class="zoomTools"><button id="zoomOut" aria-label="Zoom timeline out">−</button><input type="range" id="zoomSlider" min="0" max="100" value="50" aria-label="Timeline zoom"><span id="zoomLevel" class="sr"></span><button id="zoomIn" aria-label="Zoom timeline in">+</button><button id="fitTrack" title="Fit the whole episode in the timeline" aria-pressed="false">Fit</button></div>
+  <div class="zoomTools"><button id="timelineSplit" aria-label="Split at word under playhead" title="Split at word under playhead (S)"><svg class="uiIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M8 6H4v12h4m8-12h4v12h-4"/></svg></button><button id="zoomOut" aria-label="Zoom timeline out">−</button><input type="range" id="zoomSlider" min="0" max="100" value="50" aria-label="Timeline zoom"><span id="zoomLevel" class="sr"></span><button id="zoomIn" aria-label="Zoom timeline in">+</button><button id="fitTrack" title="Fit the whole episode in the timeline" aria-pressed="false">Fit</button></div>
   </div>
   <div class="playOptions"><span class="choice"><button class="choiceTrigger" id="speedButton" aria-label="Playback speed"><span class="choiceValue">1×</span></button><select id="speed" aria-label="Playback speed"><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></span></div>
   <button id="toolsToggle" aria-label="Edit speech" aria-controls="clipDesk" aria-expanded="true"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h8m4 0h4M4 17h2m4 0h10M12 4v6M7 14v6"/></svg><span>Edit speech</span></button><audio id="player" preload="metadata"></audio>

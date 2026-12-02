@@ -1,4 +1,5 @@
 """Private, resumable downloads for whole-script narration on this Mac."""
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import io
@@ -57,10 +58,10 @@ def info(folder):
     return dict(state,id=folder.name,status_url=url,download_url=url+"/audio.wav")
 
 
-def cached_take(folder, key, text, revision=""):
+def cached_take(base, key, text, revision=""):
     reading = episode_readings.cache_input(text) if key == voice.EPISODE else text
     digest = hashlib.sha256((key + "-v1" + revision + "\n" + reading).encode()).hexdigest()
-    return folder.parent / "cache" / (digest + ".wav")
+    return base / "cache" / (digest + ".wav")
 
 
 def review(job_id, key, segments):
@@ -76,7 +77,7 @@ def review(job_id, key, segments):
         raise ValueError("The saved take list does not match this narration.")
     # Each job WAV is a hard link to its exact synthesis cache entry.
     meta = voice.reference_metadata() if key == voice.VOICE else None
-    expected = [cached_take(folder, key, text, meta[0] if meta else "") for text in segments]
+    expected = [cached_take(folder.parent, key, text, meta[0] if meta else "") for text in segments]
     stale = [i for i, take in enumerate(expected)
              if not take.exists() or not take.samefile(folder / (str(i) + ".wav"))]
     result = {"outdated": stale}
@@ -96,6 +97,44 @@ def review(job_id, key, segments):
             result["replacement"] = dict(newer, voice=key)
             break
     return result
+
+
+@contextmanager
+def worker_slot(base):
+    with (base / "worker.lock").open("ab") as guard:
+        try:
+            fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise BlockingIOError("Another local voice render is running. Retry when it finishes.") from None
+        yield guard
+
+
+def render_line(text, key, regenerate=False):
+    base = root()
+    base.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if key == voice.EPISODE and not regenerate:
+        # Episode takes have a fixed seed and a key that includes the pronunciation cues.
+        cached = cached_take(base, key, text)
+        try:
+            return cached.read_bytes()
+        except FileNotFoundError:
+            pass
+    with worker_slot(base):
+        if key != voice.EPISODE:
+            return voice.run_worker("render", text.encode(), 300)
+        if regenerate:
+            return voice.run_worker("episode-retake", text.encode(), 300)
+        if cached.is_file():
+            return cached.read_bytes()
+        take = voice.run_worker("episode", text.encode(), 300)
+        cached.parent.mkdir(mode=0o700, exist_ok=True)
+        temp = cached.with_suffix(".partial")
+        try:
+            temp.write_bytes(take)
+            os.replace(temp, cached)
+        finally:
+            temp.unlink(missing_ok=True)
+        return take
 
 
 def start(script, key):
@@ -124,11 +163,7 @@ def start(script, key):
         write_json(folder/"status.json",{"status":"queued","done":0,"total":len(parts)})
         try:
             # The worker inherits this lock so a server restart cannot launch a second GPU job.
-            with (base/"worker.lock").open("ab") as guard:
-                try:
-                    fcntl.flock(guard,fcntl.LOCK_EX | fcntl.LOCK_NB)
-                except BlockingIOError:
-                    raise BlockingIOError("A narration is rendering. Try again when it finishes.")
+            with worker_slot(base) as guard:
                 PROCESS = subprocess.Popen([str(voice.PYTHON),str(Path(__file__).resolve()),str(folder)],cwd=voice.BASE,
                             pass_fds=(guard.fileno(),),stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL,env=voice.private_env())
@@ -173,7 +208,7 @@ def work(folder):
             output.setparams((1,2,22050,0,"NONE",""))
             for i,text in enumerate(parts):
                 write_json(folder/"status.json",dict(status="rendering",done=i,total=total))
-                cached=cached_take(folder,key,text,reference[2] if key==voice.VOICE else "")
+                cached=cached_take(folder.parent,key,text,reference[2] if key==voice.VOICE else "")
                 if not cached.is_file():
                     if renderer is None:
                         renderer=voice.prepare_renderer(reference[:2], episode=key==voice.EPISODE)
