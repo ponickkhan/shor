@@ -9,9 +9,11 @@ const ScriptBreaks = (() => {
   const duration = ms => Number((ms / 1000).toFixed(2)) + " s";
 
   function paint(handle, ms) {
-    handle.dataset.custom = String(ms !== normal);
-    handle.style.setProperty("--gap-space", Math.min(68, 18 + ms / 70) + "px");
-    handle.firstElementChild.textContent = duration(ms) + " gap";
+    const custom = ms > 0 && ms !== normal;
+    handle.dataset.custom = String(custom);
+    const inserting = !custom && !handle.hasAttribute("data-dragging");
+    handle.firstElementChild.textContent = inserting ? "+ Insert gap" : (ms / 1000) + "s gap";
+    handle.lastElementChild.textContent = inserting ? "Drag to insert gap" : "Drag to change gap";
     handle.setAttribute("aria-label", handle.dataset.line + ", " + duration(ms) + " break. Edit duration");
   }
   function commit(row, ms) {
@@ -29,7 +31,9 @@ const ScriptBreaks = (() => {
   }
   function edit(row, handle) {
     setActive(row.id);
+    anchor?.setAttribute("aria-expanded", "false");
     editing = row; anchor = handle;
+    handle.setAttribute("aria-expanded", "true");
     $("breakHeading").textContent = "Break after line " + String(project.rows.indexOf(row) + 1).padStart(2,"0");
     $("clipGap").value = (row.gapMs ?? normal) / 1000;
     for(const button of $("breakPresets").children)
@@ -66,7 +70,7 @@ const ScriptBreaks = (() => {
       if (!gesture || gesture.id !== event.pointerId) return;
       const {moved,value} = gesture; gesture = null;
       delete handle.dataset.dragging;
-      if (moved) { suppressClick = true; commit(row, value); }
+      if (moved) { suppressClick = true; commit(row, value); paint(handle, row.gapMs ?? normal); }
     };
     handle.onlostpointercapture = () => {
       if (!gesture) return;
@@ -95,10 +99,8 @@ const ScriptBreaks = (() => {
     };
     trigger.ondragstart = event => {
       event.dataTransfer.setData(dragType, "insert"); event.dataTransfer.effectAllowed = "copy";
-      $("segments").classList.add("placingBreak");
     };
     trigger.ondragend = () => {
-      $("segments").classList.remove("placingBreak");
       $("segments").querySelectorAll("[data-drop]").forEach(h=>delete h.dataset.drop);
     };
     function finish(ms) {
@@ -119,7 +121,10 @@ const ScriptBreaks = (() => {
     panel.onsubmit = event => {event.preventDefault(); finish(Math.round($("clipGap").valueAsNumber * 1000));};
     $("breakReset").onclick = () => finish(normal);
     panel.addEventListener("toggle", () => {
-      if (!panel.matches(":popover-open")) {editing = null;anchor = null;}
+      if (!panel.matches(":popover-open")) {
+        anchor?.setAttribute("aria-expanded", "false");
+        editing = null; anchor = null;
+      }
     });
     document.querySelector(".paper").addEventListener("scroll", position, {passive:true});
     window.addEventListener("resize", position);

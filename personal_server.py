@@ -220,6 +220,21 @@ class PersonalEditor(server.EditorHandler):
                 return self.answer(503, {"error":"Local word alignment unavailable."})
             finally:
                 ALIGN_SLOT.release()
+        saved_job = re.fullmatch(r"/api/narrations/([0-9a-f]{32})/keep", self.path)
+        if saved_job:
+            if not self.owner() or self.headers.get("X-Shor-Local") != "1":
+                return self.answer(403, {"error": "Open your enrolled local browser to keep this take."})
+            try:
+                with jobs.LOCK:
+                    folder = jobs.root() / saved_job[1]
+                    if jobs.info(folder)["status"] != "completed":
+                        return self.answer(409, {"error": "Wait for this narration to finish."})
+                    (folder / "saved-project").touch()
+                return self.answer(200, {"saved": True})
+            except FileNotFoundError:
+                return self.answer(404, {"error": "This narration has expired."})
+            except (OSError, ValueError):
+                return self.answer(503, {"error": "Could not retain the project audio on this device."})
         if self.path == "/api/narrations/review":
             if not self.can_narrate():
                 return self.answer(401, {"error":"Use the enrolled browser."})
@@ -324,7 +339,7 @@ def render(text, key, regenerate=False):
 if __name__ == "__main__":
     os.umask(0o077)
     server.VOICES[voice.VOICE] = {"name":"আমার কণ্ঠ · My voice", "detail":"Private synthetic narration"}
-    server.VOICES[voice.EPISODE] = {"name":"Episode 6 · আমার রিলের কণ্ঠ","detail":"Personal reel narration"}
+    server.VOICES[voice.EPISODE] = {"name":"Episode 6","detail":"Personal reference voice"}
     server.render = render
     server.EditorHandler = PersonalEditor
     server.serve(int(os.environ.get("SHOR_PERSONAL_PORT","8766")))

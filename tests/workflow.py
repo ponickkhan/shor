@@ -54,7 +54,7 @@ def run():
                 page = browser.new_page(viewport={"width":1280,"height":900}, accept_downloads=True)
                 errors = []
                 page.on("pageerror",lambda error: errors.append(str(error)))
-                page.goto(url)
+                page.goto(url.rstrip("/")+"/editor.html")
                 cards = page.locator(".take")
                 expect(cards).to_have_count(3)
                 source = page.get_by_role("textbox",name="Source script")
@@ -96,23 +96,54 @@ def run():
                 page.on("request",lambda request: requests.append(request.post_data) if request.url.endswith("/api/render") else None)
                 cards.first.locator(".words").fill(EDIT)
                 expect(ready_to_play).to_be_disabled()
-                expect(cards.nth(1).locator(".state")).to_contain_text("Ready")
-                page.route("**/api/render",lambda route: route.fulfill(status=503,
-                           content_type="application/json",body='{"error":"Worker test failure"}'))
+                expect(cards.first.locator(".words")).to_have_accessible_description("Audio out of date · Regenerate line")
+                stale_clips = page.locator("#strip .slice[data-stale]")
+                expect(stale_clips).to_have_count(1)
+                expect(cards.nth(1).locator(".words")).to_have_accessible_description("Converted")
+                pending = cards.first.locator(".renderMark")
+                converted = cards.nth(1).locator(".renderMark")
+                pipe_color = "el=>getComputedStyle(el,'::before').backgroundColor"
+                assert pending.evaluate(pipe_color) != converted.evaluate(pipe_color)
+                color = converted.evaluate(pipe_color)
+                pending.hover()
+                expect(pending.locator(".renderTip")).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(pending.locator(".renderTip")).to_be_hidden()
+                cards.nth(1).locator(".words").click()
+                assert converted.evaluate(pipe_color) == color
+                assert pending.evaluate(pipe_color) != color
+                render_button=page.locator("#renderClip")
+                width=render_button.bounding_box()["width"]
+                def reject_render(route):
+                    expect(render_button).to_have_attribute("aria-busy","true")
+                    expect(page.locator("#lineRenderLabel")).to_have_text("Generating…")
+                    assert abs(render_button.bounding_box()["width"]-width)<1
+                    route.fulfill(status=503,content_type="application/json",body='{"error":"Worker test failure"}')
+                page.route("**/api/render",reject_render)
                 cards.first.locator(".words").press("Control+Enter")
                 expect(page.locator("#notice")).to_contain_text("Worker test failure")
+                expect(stale_clips).to_have_count(1)
                 expect(ready_to_play).to_be_disabled()
                 page.unroute("**/api/render")
                 page.locator("#lineVoice").select_option("bn-brisk")
                 page.locator("#renderClip").click()
                 expect(ready_to_play).to_be_enabled()
+                expect(stale_clips).to_have_count(0)
                 replacement = listen_and_capture(page,cards.first)
                 assert replacement != before[0]
                 assert len(requests) == 2 and all(EDIT in req for req in requests), requests
                 # Second rerender of a ready take, with an actual engine request.
                 page.locator("#renderClip").click()
                 expect(ready_to_play).to_be_enabled()
+                versions = page.locator("#historyList li")
+                expect(versions).to_have_count(3)
+                page.click("#historyExpand")
+                expect(versions.first.locator("[data-current]")).to_be_visible()
+                # The first version was recorded before the wording changed.
+                expect(versions.last.locator(".historyUse")).to_be_disabled()
+                expect(versions.last.locator(".historyPlay")).to_be_enabled()
                 assert len(requests)==3
+                expect(page.locator("#lineListen")).to_have_accessible_name("Play new take")
                 replacement = listen_and_capture(page,cards.first)
                 expect(page.locator("#saved")).to_have_text("Saved on this device")
                 page.reload()
@@ -144,8 +175,8 @@ def run():
                 # Check narrow layout and interact with every part of the single-column flow.
                 page.set_viewport_size({"width":390,"height":844})
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-                page.click("#productionToggle")
-                expect(page.locator("#voiceInfo")).to_be_visible()
+                page.click("#openRail")
+                expect(page.locator("#engineNote")).to_be_visible()
                 page.keyboard.press("Escape")
                 cards.first.locator(".words").click()
                 expect(page.locator("#generate")).to_be_hidden()
@@ -165,7 +196,7 @@ def run():
                 # Direct-file preview with no server, network, or speech dependency.
                 offline = browser.new_context(offline=True)
                 tab = offline.new_page()
-                tab.goto((ROOT/"web/index.html").as_uri())
+                tab.goto((ROOT/"web/editor.html").as_uri())
                 expect(tab.locator("#voice")).to_have_value("tone")
                 tab.locator("#renderAll").click()
                 tab.click("#openExport")
@@ -179,6 +210,9 @@ def run():
                 expect(tab.locator("#export")).to_have_text("Generate & export")
                 with tab.expect_download() as offline_dl:tab.click("#export")
                 assert offline_dl.value.suggested_filename.endswith("includes-demo-tones.wav")
+                # Download starts before the export history transaction commits.
+                expect(tab.locator("#exportPanel")).to_be_hidden()
+                tab.evaluate("saving")
                 tab.reload();tab.click("#openExport");tab.click("#recentTab")
                 expect(tab.locator("#exportHistory")).to_contain_text("includes-demo-tones.wav")
                 print("PASS offline file entry · explicit non-speech mode")

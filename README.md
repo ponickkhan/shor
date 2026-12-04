@@ -12,7 +12,7 @@ cd shor
 python3 studio.py
 ```
 
-Open **[Shor Studio on localhost](http://127.0.0.1:8766/)**. The first run offers **Demo tone** for testing the editor. For spoken Bengali on macOS or Linux, stop the server with Ctrl+C and run:
+Open **[Shor Studio on localhost](http://127.0.0.1:8766/)**. Open a project or choose **New project** to enter the editor. The first run offers **Demo tone** for testing the editor. For spoken Bengali on macOS or Linux, stop the server with Ctrl+C and run:
 
 ```sh
 python3 -m venv .venv
@@ -44,12 +44,12 @@ The [editor guide](docs/editor.md) covers word following, keyboard shortcuts, ex
 
 ## Develop
 
-The frontend is plain JavaScript and CSS with a bundled Bengali font. Python serves the editor on loopback and dispatches synthesis to workers. There is no frontend install or build step. Node is used by the splitter tests and the personal whole-script worker.
+Python serves the studio and dispatches synthesis to workers. The appearance picker uses React and shadcn/ui, with the Bengali editor and audio timeline in plain JavaScript. The production JavaScript, styles and Bengali font ship locally and work offline. To edit the picker, run `npm ci --prefix ui` and `npm run build --prefix ui`. Start the studio normally to use the bundled controls.
 
 | Area | Entry points |
 | --- | --- |
 | Launch and preset synthesis | `studio.py`, `server.py`, `engine.py`, `neural_voice.py` |
-| Editing, timeline and playback | `web/index.html`, `web/editor.js`, `web/arranger.js`, `web/transport.js` |
+| Editing, timeline and playback | `web/editor.html`, `web/editor.js`, `web/arranger.js`, `web/transport.js` |
 | Mixing, export and splitting | `web/audio.js`, `audio_export.py`, `web/split.js` |
 | Personal voice, jobs and CLI | `personal_server.py`, `personal_voice.py`, `narration_jobs.py`, `narrate.py` |
 

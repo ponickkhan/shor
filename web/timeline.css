@@ -2,55 +2,65 @@
 body:has(.dock){--lane-height:55px}
 body.compactTrack:has(.dock){--lane-height:38px}
 #strip{
-  --clip-face:#223b32;--clip-top:#315045;--clip-edge:#516c60;
-  --clip-ink:#e4f2e8;--clip-wave:#8dbda3;--clip-focus:#b9e4cc;
-  --join-ink:#f4fff7;--join-face:#345947;
+  --clip-face:var(--audio-surface); --clip-top:var(--control-active);
+  --clip-edge:color-mix(in srgb,var(--audio-wave) 42%,var(--clip-face));
+  --clip-ink:var(--studio-text); --clip-wave:var(--audio-wave); --clip-focus:var(--ring);
+  --join-ink:var(--action-ink); --join-face:var(--action);
   align-items:stretch;isolation:isolate;
-}
-:root[data-theme=light] #strip{
-  --clip-face:#e8f2ec;--clip-top:#cfe7d7;--clip-edge:#adc5b6;
-  --clip-ink:#17482e;--clip-wave:#6c9d80;--clip-focus:#2d7750;
-  --join-ink:#fff;--join-face:#23543b;
 }
 .clipUnit{
   display:flex;flex:none;position:relative;min-width:0;isolation:isolate;
-  background:var(--clip-face);border-radius:3px;
+  border-radius:3px;
 }
-.clipUnit::after{
-  position:absolute;content:"";inset:0;border-radius:inherit;pointer-events:none;
-  box-shadow:inset 1px 0 var(--clip-edge),inset 0 1px var(--clip-edge),inset 0 -1px var(--clip-edge);
+#strip .slice {
+  background:var(--clip-face);color:var(--clip-ink);border-radius:inherit;
+  box-shadow:inset 0 0 0 1px var(--clip-edge);
 }
-.clipUnit:last-child::after{border-right:1px solid var(--clip-edge)}
-.clipUnit:has([aria-current=true]){background:var(--clip-top)}
-.clipUnit:has([aria-current=true])::after{box-shadow:inset 0 0 0 1.5px var(--clip-focus)}
-#strip .slice{
-  background:transparent;color:var(--clip-ink);box-shadow:none;border-radius:inherit;
-}
+#strip .slice[aria-current=true] { background:var(--clip-top);box-shadow:inset 0 0 0 1.5px var(--line-selection); }
+#strip .slice:active:enabled { transform:none; }
 #strip .slice[data-ready=false]{background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--clip-edge) 24%,transparent) 5px 6px)}
 #strip .slice.dropHere{box-shadow:inset 3px 0 var(--clip-focus)}
 #strip .sliceLabel{padding:3px 7px 0}
 #strip .sliceLabel span{font:500 12px/1.65 var(--sans)}
 #strip .clipWave{fill:var(--clip-wave);margin:0 0 2px;background:none}
 #strip .trimHandle{background:transparent}
-#strip .trimHandle::before{width:2px;top:44%;height:32%;background:var(--clip-focus)}
+#strip .trimHandle::before {
+  inset: 50% auto auto 50%; width: 5px; height: 14px; box-sizing: border-box;
+  transform: translate(-50%,-50%); border: solid var(--clip-focus); border-width: 0 0 0 2px;
+  border-radius: 1px; background: transparent; opacity: 0;
+}
+#strip .trimHandle.head::before { border-radius: 2px 0 0 2px; border-width: 1px 0 1px 2px; }
+#strip .trimHandle.tail::before { border-radius: 0 2px 2px 0; border-width: 1px 2px 1px 0; }
+@media (hover:hover) {
+  #strip .trimHandle:hover::before { opacity:1; }
+}
+@media (pointer:coarse) {
+  #strip .trimHandle::before { opacity:.7; }
+}
+#strip .slice[data-trimming=head] .head::before,
+#strip .slice[data-trimming=tail] .tail::before { opacity:1; }
 #needle{z-index:3}
 .timelineJoin{
   position:relative;flex:none;min-width:0;padding:0;border:0;border-radius:0;
   background:transparent;color:var(--clip-ink);font:10px/1 var(--mono);
 }
+.timelineJoin:active:enabled { transform:none; }
 .timelineJoin[data-custom=true]{
   background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--clip-edge) 35%,transparent) 4px 5px);
 }
-.timelineJoin::after{content:attr(data-duration);white-space:nowrap}
+.timelineJoin::after{content:attr(data-duration);white-space:nowrap;color:var(--studio-muted)}
 .timelineJoin::before{
   content:"+";display:grid;place-items:center;position:absolute;z-index:2;
   top:0;left:50%;transform:translateX(-50%);width:18px;height:18px;border-radius:50%;
-  font:500 16px/1 var(--sans);background:var(--join-face);color:var(--join-ink);opacity:0;
+  font:500 16px/1 var(--sans);background:var(--join-face);color:var(--join-ink);opacity:var(--join-reveal,0);
 }
-.clipUnit:has(.timelineJoin:is(:hover,:focus-visible)){z-index:2}
-.timelineJoin:hover::before,.timelineJoin:focus-visible::before{opacity:1}
-@media(hover:none){
-  .clipUnit:has([aria-current=true]) .timelineJoin::before{opacity:1;width:22px;height:22px}
+/* The plus also provides a hit target when the silence has zero width. */
+.clipUnit:has(.timelineJoin:is(:focus-visible,[aria-expanded=true])) { --join-reveal:1; z-index:2; }
+@media (hover:hover) {
+  .clipUnit:has(.timelineJoin:hover) { --join-reveal:1; z-index:2; }
+}
+@media (pointer:coarse) {
+  .timelineJoin::before { width:26px; height:26px; }
 }
 #breakPresets{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:12px}
 #breakPresets button{min-height:30px;padding:4px;border:1px solid var(--control-line);border-radius:5px;color:var(--control-ink);background:var(--control-face);font:500 12px var(--sans)}
@@ -58,8 +68,31 @@ body.compactTrack:has(.dock){--lane-height:38px}
 .rulerBox{position:relative}
 #rulerTime{
   position:absolute;top:0;width:54px;text-align:center;pointer-events:none;
-  border-radius:3px;background:var(--control-ink);color:var(--control-face);
+  border-radius:3px;background:var(--play-position);color:var(--play-ink);
   font:10px/16px var(--mono);font-variant-numeric:tabular-nums;
 }
+#timelineHint {
+  position:absolute; top:0; z-index:1; max-width:100%; box-sizing:border-box;
+  padding:1px 6px; border-radius:4px; white-space:nowrap; pointer-events:none;
+  background:var(--studio-text); color:var(--studio-bg);
+  font:500 11px/16px var(--studio-mono); font-variant-numeric:tabular-nums;
+}
+#timelineHint::after {
+  content:""; position:absolute; top:100%; left:var(--tip-x); width:1px; height:5px;
+  background:var(--studio-text);
+}
+.rulerBox:has(#timelineHint:not([hidden])) #rulerTime { visibility:hidden; }
 .deck .zoomTools #timelineSplit{margin-right:5px}
 #timelineSplit svg{display:block;width:16px;height:16px;margin:auto}
+
+#ruler {
+  --ruler-tick: var(--control-line);
+  color: var(--studio-muted);
+}
+#strip .sliceLabel span {
+  font-size: 11px;
+  color: color-mix(in srgb, var(--clip-ink) 80%, var(--clip-face));
+}
+#strip .slice[aria-current=true] .sliceLabel span { color: var(--clip-ink); }
+#needle { background: var(--play-position); }
+#needle::before { border-top-color: var(--play-position); }

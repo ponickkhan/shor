@@ -4,15 +4,15 @@ let challenge, stream, ctx, processor, input, quiet, timer, chunks = [], recordi
 let codeFrames = 0, reviewURL = "";
 const status = text => { el("status").textContent = text; };
 async function api(route, data) {
-  const options = data === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json","X-Shor-Local":"1"}, body:JSON.stringify(data)};
+  const options = data === undefined ? {signal:AbortSignal.timeout(12000)} : {method:"POST", headers:{"Content-Type":"application/json","X-Shor-Local":"1"}, body:JSON.stringify(data)};
   const response = await fetch("/api/personal/"+route, options);
   const result = await response.json();
-  if (!response.ok) throw Object.assign(new Error(result.error || "Local service unavailable."), {expired:result.expired});
+  if (!response.ok) throw Object.assign(new Error(result.error || "Local service unavailable."), {expired:result.expired, httpStatus:response.status});
   return result;
 }
 async function refresh() {
   const state = await api("status");
-  void voiceRoom.library();
+  await voiceRoom.library();
   document.querySelector(".console").hidden = !state.enrolled && (state.occupied || !state.ready);
   el("setup").hidden = state.occupied || !state.ready;
   el("active").hidden = !state.enrolled;
@@ -60,7 +60,7 @@ el("record").onclick = async () => {
     processor.onaudioprocess = e => chunks.push(e.inputBuffer.getChannelData(0).slice());
     input.connect(processor); processor.connect(quiet); quiet.connect(ctx.destination);
     recording = true;
-    voiceRoom.startMeter(stream);
+    voiceRoom.startMeter(stream,[el("next"),el("stop")]);
     el("next").hidden = false; status("Recording the six digits…");
     timer = setTimeout(finish, 18500);
   } catch (error) {
@@ -123,4 +123,9 @@ el("forget").onclick = async () => {
   if (!confirm("Delete the saved reference and disable your personal voice?")) return;
   try { await api("forget",{}); el("consent").checked=false; await refresh(); } catch(e) { status(e.message); }
 };
-refresh().catch(e=>status(e.message));
+window.voiceRoomStartup = refresh().catch(async error => {
+  if (error.httpStatus === 404) await voiceRoom.library(true);
+  else status(error.message);
+}).finally(() => {
+  window.parent.studioWorkspace?.voiceReady();
+});

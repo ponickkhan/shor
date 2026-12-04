@@ -1,46 +1,73 @@
 "use strict";
 
-// The same controls belong to the desk on wide screens and a dismissible sheet on narrow ones.
-(() => {
-  const desk=document.getElementById("clipDesk"), toggle=document.getElementById("toolsToggle");
-  const narrow=matchMedia("(max-width: 1050px)");
-  const phone=matchMedia("(max-width: 720px)");
-  const playback=document.querySelector(".playOptions"), mobilePlayback=document.getElementById("mobilePlayback");
-  const deck=document.querySelector(".deck");
-  function locatePlayback(){
-    if(phone.matches)mobilePlayback.append(playback);else deck.insertBefore(playback,toggle);
-    mobilePlayback.hidden=!phone.matches;
-  }
-  phone.addEventListener("change",locatePlayback);locatePlayback();
-  let expanded=true;
-  function sync() {
-    const open=narrow.matches?desk.matches(":popover-open"):expanded;
-    toggle.setAttribute("aria-expanded",String(open));
-    document.body.classList.toggle("inspectorClosed",!narrow.matches && !open);
-  }
-  function layout() {
-    if(narrow.matches){
-      desk.setAttribute("popover","auto");
-      toggle.setAttribute("popovertarget","clipDesk");
-    }else{
-      desk.removeAttribute("popover");
-      toggle.removeAttribute("popovertarget");
+const speechWorkspace = (() => {
+  const el = id => document.getElementById(id);
+  const compact = matchMedia("(max-width: 840px)");
+  const phone = matchMedia("(max-width: 720px)");
+  const desk = el("clipDesk"), paper = el("scriptWorkspace");
+  const speechButton = el("toolsToggle"), scriptButton = el("showScript");
+  const voiceSection = el("inspectorVoice"), lineTools = el("lineTools");
+  const voiceChoice = el("lineVoiceButton").closest(".voiceChoice");
+  const scriptVoice = document.querySelector(".scriptVoice");
+  const playback = document.querySelector(".playOptions");
+  const actions = el("lineActions");
+  const actionTrigger = actions.querySelector("summary");
+  document.addEventListener("pointerdown", event => {
+    if (actions.open && !actions.contains(event.target)) actions.open = false;
+  });
+  actions.addEventListener("focusout", event => {
+    if (event.relatedTarget && !actions.contains(event.relatedTarget)) actions.open = false;
+  });
+  actions.addEventListener("keydown", event => {
+    if (event.key === "Escape" && actions.open) {
+      event.preventDefault();
+      actions.open = false;
+      actionTrigger.focus();
     }
+  });
+  actions.addEventListener("click", event => {
+    if (event.target.closest("button:enabled")) {
+      actions.open = false;
+      actionTrigger.focus({preventScroll:true});
+    }
+  }, true);
+  let speechSelected = false;
+
+  function sync() {
+    const speechVisible = !compact.matches || speechSelected;
+    if (!speechVisible) actions.open = false;
+    desk.hidden = !speechVisible;
+    paper.hidden = compact.matches && speechSelected;
+    speechButton.setAttribute("aria-pressed", String(speechSelected));
+    scriptButton.setAttribute("aria-pressed", String(!speechSelected));
+
+    const lineParent = speechVisible && !lineTools.hidden ? voiceSection : lineTools;
+    const scriptParent = speechVisible && lineTools.hidden ? voiceSection : el("scriptTools");
+    if (voiceChoice.parentElement !== lineParent)
+      lineParent.insertBefore(voiceChoice, lineParent === voiceSection ? null : lineParent.firstChild);
+    if (scriptVoice.parentElement !== scriptParent)
+      scriptParent.insertBefore(scriptVoice, scriptParent === voiceSection ? null : scriptParent.firstChild);
+    voiceSection.querySelector("h3").textContent = lineTools.hidden ? "Script voice" : "Line voice";
+    voiceSection.hidden = !speechVisible;
+  }
+  function showScript() {
+    if (!speechSelected) return;
+    speechSelected = false;
     sync();
   }
-  toggle.onclick=()=>{
-    if(narrow.matches)return;
-    expanded=!expanded;
-    sync();
-  };
-  document.getElementById("closeTools").onclick=()=>{
-    if(narrow.matches)desk.hidePopover();else expanded=false;
-    sync();toggle.focus();
-  };
-  // Return to the text field when editing from the mobile sheet.
-  desk.addEventListener("click",event=>{
-    if(narrow.matches && event.target.closest("#editClip"))desk.hidePopover();
-  },true);
-  desk.addEventListener("toggle",sync);
-  narrow.addEventListener("change",layout);layout();
+  speechButton.onclick = () => { speechSelected = true; sync(); };
+  scriptButton.onclick = showScript;
+  el("editClip").addEventListener("click", showScript, true);
+  el("locate").addEventListener("click", showScript, true);
+  function placeSpeed() {
+    const container = phone.matches ? el("mobilePlayback") : document.querySelector(".deck");
+    container.append(playback);
+    el("mobilePlayback").hidden = !phone.matches;
+  }
+  phone.addEventListener("change", placeSpeed);
+  compact.addEventListener("change", sync);
+  new MutationObserver(sync).observe(lineTools, {attributes:true, attributeFilter:["hidden"]});
+  placeSpeed();
+  sync();
+  return {showScript};
 })();

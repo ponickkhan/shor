@@ -53,11 +53,12 @@ function cueNavigator(list, search, empty, choose) {
     words[wordIndex]?.classList.remove("cueWord");words[index]?.classList.add("cueWord");
     wordIndex=index;reveal();
   }
+  let pendingOnly=false;
   function filter() {
     const query=search.value.trim().toLocaleLowerCase().normalize();
     let matches=0;
     for(const button of buttons.values()){
-      button.hidden=!button.textContent.toLocaleLowerCase().normalize().includes(query);
+      button.hidden=(pendingOnly && button.dataset.pending!=="true") || !button.textContent.toLocaleLowerCase().normalize().includes(query);
       if(!button.hidden) matches++;
     }
     empty.hidden=matches!==0;reveal();
@@ -89,7 +90,19 @@ function cueNavigator(list, search, empty, choose) {
     if(!button)return;
     const label=button.lastElementChild;
     if(label.textContent!==row.text){label.textContent=row.text;if(search.value)filter();}
+    const pending=String(!ready(row));
+    const changed=button.dataset.pending!==pending;
+    button.dataset.pending=pending;
     button.dataset.state=state;
+    if(pendingOnly && changed)filter();
   }
-  return {rebuild,mark,sync,play,clearPlayback};
+  function showPending(enabled) {
+    pendingOnly=enabled;
+    document.getElementById("findPending").setAttribute("aria-pressed",String(enabled));
+    document.getElementById("findAll").setAttribute("aria-pressed",String(!enabled));
+    filter();
+  }
+  document.getElementById("findAll").onclick=()=>showPending(false);
+  document.getElementById("findPending").onclick=()=>showPending(true);
+  return {rebuild,mark,sync,play,clearPlayback,showPending};
 }

@@ -1,5 +1,10 @@
 "use strict";
 
+function timelineStamp(time) {
+  const cs=Math.floor(time*100);
+  return Math.floor(cs/6000)+":"+String(Math.floor(cs/100)%60).padStart(2,"0")+"."+String(cs%100).padStart(2,"0");
+}
+
 class ClipTimeline {
   constructor() {
     this.scan=0;this.scale=64;
@@ -14,7 +19,7 @@ class ClipTimeline {
     },{root:$("stripView"),rootMargin:"180px"});
     this.working=new Map();this.waveQueue=new Set();
     document.addEventListener("shor-theme-change",()=>this.ruler());
-    $("stripView").onscroll=()=>this.ruler();
+    $("stripView").onscroll=()=>{this.hideHint();this.ruler();};
     new ResizeObserver(()=>this.fitted?this.measure():this.ruler()).observe($("ruler"));
     const ruler=$("ruler");
     const moveCursor=e=>{
@@ -26,10 +31,19 @@ class ClipTimeline {
     };
     ruler.onpointerdown=e=>{
       if(e.button!==0 || !this.spans.length || busy || dirty())return;
-      e.preventDefault();ruler.setPointerCapture(e.pointerId);
+      e.preventDefault();this.hideHint();ruler.setPointerCapture(e.pointerId);
       this.scrubPlaying=!$("player").paused;$("player").pause();moveCursor(e);
     };
-    ruler.onpointermove=e=>{if(ruler.hasPointerCapture(e.pointerId))moveCursor(e);};
+    ruler.onpointermove=e=>{
+      if(ruler.hasPointerCapture(e.pointerId)){moveCursor(e);return;}
+      const x=e.clientX-ruler.getBoundingClientRect().left;
+      const time=(x+$("stripView").scrollLeft)/this.scale;
+      if(e.pointerType==="touch" || e.buttons || busy || dirty() || !this.total || time>this.total){
+        this.hideHint();return;
+      }
+      this.showHint(x,timelineStamp(time));
+    };
+    ruler.onpointerleave=()=>this.hideHint();
     ruler.onpointerup=e=>{
       if(!ruler.hasPointerCapture(e.pointerId))return;
       const {row,offset}=moveCursor(e);ruler.releasePointerCapture(e.pointerId);
@@ -88,7 +102,6 @@ class ClipTimeline {
     };
     $("editClip").onclick=()=>{view(true);document.getElementById("words-"+activeLine)?.focus();};
     $("renderClip").onclick=()=>{const r=currentLine();if(r)renderTakes([r],{regenerate:ready(r)});};
-    $("retakeLine").onclick=()=>{view(true);$("renderClip").click();};
     $("splitClip").onclick=$("timelineSplit").onclick=()=>this.split();
     $("followScript").onclick=()=>{
       const enabled=$("followScript").getAttribute("aria-pressed")!=="true";
@@ -122,6 +135,7 @@ class ClipTimeline {
         join.type="button";join.className="timelineJoin";
         join.setAttribute("aria-haspopup","dialog");
         join.setAttribute("aria-controls","breakEditor");
+        join.setAttribute("aria-expanded","false");
         join.onclick=()=>{if(!busy && !dirty())ScriptBreaks.edit(row,join);};
         unit.append(join);
       }
@@ -167,11 +181,19 @@ class ClipTimeline {
     const fit=$("fitTrack");
     fit.setAttribute("aria-pressed",String(!!this.fitted));
     fit.textContent=this.fitted?"Unfit":"Fit";
-    fit.title=this.fitted?"Restore previous zoom and scroll position":"Fit the whole episode in the timeline";
-    let time=0;
+    fit.title=this.fitted?"Restore previous zoom and scroll position":"Fit the whole project in the timeline";
+    let time=0, estimated=false;
     this.spans=project.rows.map((row,i)=>{
       const seconds=this.seconds(row),start=time,node=this.nodes.get(row.id);
       const gap=i+1<project.rows.length?AudioFiles.gapAfter(row)/AudioFiles.rate:0;
+      const stamp=document.getElementById("line-"+row.id)?.querySelector(".lineTime");
+      if(stamp){
+        const label=(estimated ? "≈ " : "")+timelineStamp(start);
+        if(stamp.textContent!==label)stamp.textContent=label;
+        stamp.title=estimated ? "Estimated start time" : "Start time";
+      }
+      const stale = needsRegeneration(row);
+      if(!ready(row))estimated=true;
       time+=seconds+gap;
       if(node){
         node.button.style.width=(seconds*this.scale)+"px";
@@ -180,19 +202,23 @@ class ClipTimeline {
           const ms=row.gapMs ?? 150;
           node.join.style.width=gap*this.scale+"px";
           node.join.dataset.custom=String(ms!==150 && ms!==0);
-          node.join.dataset.duration=ms && gap*this.scale>=42 ? (ms/1000)+" s" : "";
+          node.join.dataset.duration=node.join.dataset.custom==="true" && gap*this.scale>=42 ? (ms/1000)+"s" : "";
           node.join.title="Edit gap after line "+(i+1)+" · "+(ms/1000)+" s";
           node.join.setAttribute("aria-label",node.join.title);
         }
-        node.button.title=row.text+" · "+(ready(row)?seconds.toFixed(2)+" s":"Pending");
+        node.button.title=row.text+" · "+(stale ? staleAudioLabel : ready(row) ? seconds.toFixed(2)+" s" : "Pending");
+        node.button.toggleAttribute("data-stale", stale);
+        if (stale) node.button.setAttribute("aria-description", staleAudioLabel);
+        else node.button.removeAttribute("aria-description");
         node.button.dataset.ready=String(ready(row));node.words.textContent=row.text;
         this.paintWave(node);
       }
-      return {row,start,seconds};
+      return {row,start,seconds,hasAudio:ready(row),stale};
     });
     this.total=time;this.ruler();this.showRange(this.marked);
+    this.inspectorWave(this.nodes.get(this.marked)?.row);
     $("laneDuration").textContent=Math.floor(time/60)+":"+String(Math.floor(time%60)).padStart(2,"0");
-    $("laneDuration").title=project.rows.some(r=>!ready(r))?"Estimated episode duration":"Episode duration";
+    $("laneDuration").title=project.rows.some(r=>!ready(r))?"Estimated project duration":"Project duration";
     const zoomText = Math.round(this.scale / 64 * 100) + "%";
     const low = this.minimumScale();
     $("zoomLevel").textContent = zoomText;
@@ -200,33 +226,36 @@ class ClipTimeline {
     $("zoomSlider").setAttribute("aria-valuetext", zoomText);
     this.cursor(Math.min(time,this.position||0),false);
   }
-  paintWave({row,wave}){
+  paintWave({row,wave},head=ClipTrim.head(row),tail=ClipTrim.tail(row),displayWidth){
     const path=wave.firstElementChild;
     // Earlier projects stored 96 unsigned peaks. Rebuild them from the same WAV.
     if(!(row.peaks instanceof Int8Array)){
       path.removeAttribute("d");wave._peaks=null;return;
     }
-    const head=ClipTrim.head(row),frames=ClipTrim.length(row);
-    const width=Math.max(1,Math.min(4096,Math.ceil(frames/AudioFiles.rate*this.scale*devicePixelRatio)));
+    const frames=ClipTrim.frames(row)-head-tail;
+    const width=Math.max(1,Math.min(4096,Math.ceil((displayWidth ?? frames/AudioFiles.rate*this.scale)*devicePixelRatio)));
     const mixKey = [!!row.muted, row.gainDb || 0, row.fadeInMs || 0, row.fadeOutMs || 0].join("/");
-    if(wave._mix===mixKey && wave._peaks===row.peaks && wave._trim===row.trim && wave._width===width)return;
+    if(wave._mix===mixKey && wave._peaks===row.peaks && wave._head===head && wave._frames===frames && wave._width===width)return;
     wave._mix=mixKey;
     const level=AudioFiles.envelope(row,frames);
-    wave._peaks=row.peaks;wave._trim=row.trim;wave._width=width;
-    const upper=[],lower=[],pairs=row.peaks.length/2;
-    for(let x=0;x<width;x++){
+    wave._peaks=row.peaks;wave._head=head;wave._frames=frames;wave._width=width;
+    const bars=[],pairs=row.peaks.length/2;
+    const step=Math.max(2,Math.round(2*devicePixelRatio));
+    const ink=Math.max(1,Math.round(devicePixelRatio));
+    for(let x=0;x<width;x+=step){
       const from=Math.floor((head+x/width*frames)/32);
-      const to=Math.min(pairs,Math.ceil((head+(x+1)/width*frames)/32));
+      const to=Math.min(pairs,Math.ceil((head+Math.min(width,x+step)/width*frames)/32));
       let low=0,high=0;
       for(let i=from;i<to;i++){
         low=Math.min(low,row.peaks[i*2]);high=Math.max(high,row.peaks[i*2+1]);
       }
       const amplitude=level(Math.round((frames-1)*x/Math.max(1,width-1)));
-      upper.push(x+","+(-Math.min(127,Math.round(high*amplitude))));
-      lower.push(x+","+(-Math.max(-128,Math.round(low*amplitude))));
+      const top=-Math.min(127,Math.round(high*amplitude));
+      const bottom=-Math.max(-128,Math.round(low*amplitude));
+      if(top!==bottom)bars.push("M"+x+" "+top+"h"+Math.min(ink,width-x)+"V"+bottom+"H"+x+"Z");
     }
     wave.setAttribute("viewBox","0 -128 "+width+" 256");
-    path.setAttribute("d","M"+upper.join(" L")+" L"+lower.reverse().join(" L")+" Z");
+    path.setAttribute("d",bars.join(""));
   }
   async analyse(row){
     if(!ready(row)||row.peaks instanceof Int8Array || this.working.has(row))return;
@@ -279,13 +308,22 @@ class ClipTimeline {
     ctx.stroke();
     this.rulerTime();
   }
+  showHint(x,text){
+    const hint=$("timelineHint"),width=$("ruler").clientWidth;
+    if(!width){this.hideHint();return;}
+    if(hint.textContent!==text)hint.textContent=text;
+    hint.hidden=false;
+    const left=Math.max(0,Math.min(width-hint.offsetWidth,x-hint.offsetWidth/2));
+    hint.style.left=left+"px";
+    hint.style.setProperty("--tip-x",Math.max(0,Math.min(width,x))-left+"px");
+  }
+  hideHint(){ $("timelineHint").hidden=true; }
   rulerTime(){
     const view=$("stripView"),label=$("rulerTime"),t=this.position||0;
     const x=t*this.scale-view.scrollLeft;
     label.hidden=!t || x<0 || x>view.clientWidth;
     if(label.hidden)return;
-    const cs=Math.floor(t*100);
-    label.textContent=Math.floor(cs/6000)+":"+String(Math.floor(cs/100)%60).padStart(2,"0")+"."+String(cs%100).padStart(2,"0");
+    label.textContent=timelineStamp(t);
     label.style.left=Math.max(0,Math.min(view.clientWidth-54,x-27))+"px";
   }
   spanAt(t){let l=0,h=this.spans.length;while(l+1<h){const m=(l+h)>>1;if(this.spans[m].start<=t)l=m;else h=m;}return this.spans[l];}
@@ -293,7 +331,7 @@ class ClipTimeline {
     document.body.classList.toggle("compactTrack",compact);
     const button=$("compactLane");
     button.setAttribute("aria-pressed",String(compact));
-    button.title=compact?"Restore track height":"Reduce track height";
+    button.dataset.studioTip=compact?"Restore voice track height":"Reduce voice track height";
   }
   minimumScale(){
     return Math.min(10, Math.max(1, $("stripView").clientWidth - 2) / (this.total || 1));
@@ -305,6 +343,7 @@ class ClipTimeline {
   }
   cursor(t,follow){
     this.position=t;const x=t*this.scale,view=$("stripView");
+    this.inspectorCursor(t);
     $("needle").style.left=x+"px";this.rulerTime();
     if(!$("player").getAttribute("src"))refreshClock();
     if(follow && (x<view.scrollLeft || x>view.scrollLeft+view.clientWidth-12))view.scrollLeft=Math.max(0,x-view.clientWidth*.18);
@@ -325,8 +364,25 @@ class ClipTimeline {
   }
   showRange(id){
     const node=this.nodes.get(id),span=node && this.spans[node.index];
-    const stamp=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0")+"."+String(Math.floor(t*100)%100).padStart(2,"0");
-    $("clipRange").textContent=span?stamp(span.start)+" – "+stamp(span.start+span.seconds):"";
+    $("clipRange").textContent=span?timelineStamp(span.start)+" – "+timelineStamp(span.start+span.seconds):"";
+  }
+  inspectorCursor(time){
+    if($("takeScope").hidden)return;
+    const span=this.spans[this.nodes.get(this.marked)?.index], marker=$("takeCursor");
+    const offset=time-(span?.start ?? 0);
+    marker.hidden=!span || offset<0 || offset>span.seconds || !span.seconds;
+    if(!marker.hidden)marker.style.left=(100*offset/span.seconds)+"%";
+  }
+  inspectorWave(row){
+    const wave=$("takeWave");
+    if(!row || !(row.peaks instanceof Int8Array)){
+      $("takeScope").hidden=true;
+      wave.firstElementChild.removeAttribute("d");
+      wave._peaks=null;
+      return;
+    }
+    $("takeScope").hidden=false;
+    this.paintWave({row,wave},ClipTrim.head(row),ClipTrim.tail(row),300);
   }
   labelMix(input) {
     const value = Number(input.value);
@@ -342,20 +398,29 @@ class ClipTimeline {
     if(this.marked!==id)this.nodes.get(this.marked)?.button.removeAttribute("aria-current");
     this.marked=id;this.nodes.get(id)?.button.setAttribute("aria-current","true");
     const i=project.rows.findIndex(r=>r.id===id),row=project.rows[i],blocked=busy||dirty()||!row;
+    $("clipDesk").classList.toggle("hasTake",Boolean(row));
+    generationHistory.show(row, blocked);
+    this.inspectorWave(row);
+    this.inspectorCursor(this.position || 0);
+    if(row && row!==this.inspectedTake && ready(row))this.analyse(row);
+    this.inspectedTake=row;
     ClipTrim.sync(row);
     $("clipIndex").textContent=row?"Line "+String(i+1).padStart(2,"0"):"Select a line";
-    $("lineExcerpt").textContent=row?.text || "";
+    const excerpt=$("clipExcerpt"), text=row?.text.trim() || "";
+    if(excerpt.textContent!==text)excerpt.textContent=text;
     $("lineVoice").disabled=blocked;
     if(row && $("lineVoice").value!==row.voice) addOptions($("lineVoice"),row.voice);
     $("muteLine").disabled=blocked;
     $("muteLine").setAttribute("aria-pressed",String(!!row?.muted));
-    $("muteLine").title=row?.muted?"Unmute line":"Mute line";
-    $("clipPosition").textContent=row ? (i+1)+" / "+project.rows.length : "—";
+    $("muteLine").dataset.studioTip=row?.muted?"Unmute line":"Mute line";
+    $("lineVoiceButton").classList.toggle("scriptDefault", Boolean(row && row.voice === project.voice));
     $("moveLeft").disabled=blocked||i===0;$("moveRight").disabled=blocked||i===project.rows.length-1;
     $("editClip").disabled=blocked;
     $("insertBreak").disabled=blocked || i===project.rows.length-1;
-    $("toolbarLine").textContent=$("clipIndex").textContent;
+    $("toolbarLine").textContent=row && $("fullPanel").hidden ? "Line "+String(i+1).padStart(2,"0")+" / "+project.rows.length : "Find line";
+    showVoiceIdentity($("lineVoiceButton").querySelector(".voiceSig"), row?.voice || project.voice);
     $("barVoiceName").textContent=row?voiceName(row.voice):"Voice";
+    $("lineVoiceDetail").textContent=voices.find(voice=>voice.id===row?.voice)?.detail || "";
     for (const input of this.mixControls) {
       input.disabled = blocked;
       $(input.id + "Value").disabled = blocked;
@@ -363,12 +428,13 @@ class ClipTimeline {
       this.labelMix(input);
     }
     const hasTake=!!row && ready(row);
-    const action=hasTake?"Regenerate line":"Generate line";
-    if(!renderingLine) $("lineRenderLabel").textContent=action;
-    $("renderClip").title=action+" (⌘/Ctrl Enter)";
+    $("clipDesk").classList.toggle("hasAudio",hasTake);
+    const action=hasTake || (row && needsRegeneration(row)) ? "Regenerate line" : "Generate line";
+    const generating=Boolean(batchProgress || (row && renderingLine===row.id));
+    $("renderClip").setAttribute("aria-busy",String(generating));
+    $("lineRenderLabel").textContent=batchProgress ? batchProgress.done+" / "+batchProgress.total+" ready" : generating ? "Generating…" : action;
+    $("renderClip").dataset.studioTip=generating ? $("lineRenderLabel").textContent : action+" (⌘/Ctrl Enter)";
     $("renderClip").disabled=blocked||!valid(row)||!available(row.voice);
-    $("retakeLine").hidden=!hasTake;
-    $("retakeLine").disabled=$("renderClip").disabled;
     $("timelineSplit").disabled=$("splitClip").disabled=blocked||!ready(row)||row.text.trim().split(/\s+/u).length<2;
     if(row && !$("player").getAttribute("src"))this.words(row,this.offset);
   }
@@ -400,7 +466,10 @@ class ClipTimeline {
       }
       const pieces=[{...r,text:first,clip:AudioFiles.pack(pcm.subarray(0,rawCut)),frames:rawCut,gapMs:0},
                     {...r,id:crypto.randomUUID(),text:last,clip:AudioFiles.pack(pcm.subarray(rawCut)),frames:pcm.length-rawCut}];
-      for(const part of pieces){delete part.remote;delete part.peaks;delete part.wordTimes;}
+      for(const part of pieces){
+        delete part.remote;delete part.peaks;delete part.wordTimes;
+        delete part.takes;generationHistory.record(part, null);
+      }
       if(printMix) for(const part of pieces){
         delete part.fadeInMs;delete part.fadeOutMs;delete part.gainDb;
       }
@@ -430,13 +499,15 @@ class ClipTimeline {
       while(this.alignAll){
         const rows=project.rows.filter(r=>ready(r)&&r.voice!=="tone"&&this.sourceSeconds(r)<=30&&!r.wordTimes&&!this.failed.has(r));
         if(!rows.length)break;
-        $("alignWords").textContent=rows.length+" to align";
+        $("alignCount").hidden=false;
+        $("alignCount").textContent=rows.length;
+        $("alignWords").dataset.studioTip=rows.length+" left to align";
         if(this.aligning || Date.now()<(this.retryAfter||0)){await new Promise(resolve=>setTimeout(resolve,350));continue;}
         await this.queueAlignment(rows[0]);
       }
       const count=project.rows.filter(r=>r.wordTimes).length;
       say("Word timing aligned for "+count+" of "+project.rows.length+" clips.");
-    }finally{this.alignAll=false;$("alignWords").disabled=false;$("alignWords").textContent="Align script";}
+    }finally{this.alignAll=false;$("alignWords").disabled=false;$("alignCount").hidden=true;$("alignWords").dataset.studioTip="Align words to the audio";}
   }
   move(id,index){
     if(busy||dirty()||index<0||index>=project.rows.length)return;
@@ -499,7 +570,13 @@ class ClipTimeline {
       const panel=$("readAlong"),b=this.buttons[i];
       if(b && (b.offsetLeft-panel.scrollLeft>panel.clientWidth-b.offsetWidth || b.offsetLeft<panel.scrollLeft))panel.scrollLeft=Math.max(0,b.offsetLeft-panel.clientWidth*.3);
     }
-    $("wordSource").textContent=!ready(row)?"Pending take":row.wordTimes?"Aligned words":this.aligning?"Aligning…":"Estimated words";
+    const timing = $("wordSource");
+    const state = !ready(row) ? "Pending" : row.wordTimes ? "Aligned" : this.aligning ? "Aligning…" : "Estimated";
+    if (timing.textContent !== state) {
+      timing.textContent = state;
+      timing.dataset.aligned = String(state === "Aligned");
+      timing.title = state === "Pending" ? "Waiting for line audio" : state + " word timing";
+    }
     return i;
   }
   sourceSeconds(row){return ClipTrim.frames(row)/AudioFiles.rate || this.seconds(row);}

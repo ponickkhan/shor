@@ -5,7 +5,7 @@
   const field = el("prepareFields"), message = el("refStatus");
   let source, recorder, stopTimer, receipt, take, sourceURL, previewURL, generation = 0;
   const notice = text => { message.textContent = text; };
-  const suggested = "আজ একটা ছোট গল্প দিয়ে শুরু করি। ধরেন, আপনি একটা রিল বানাচ্ছেন। কোথায় একটু থামবেন, আর কোথায় কথাটা টেনে বলবেন?";
+  const suggested = "আজ একটা ছোট গল্প দিয়ে শুরু করি। বিকেলের আলো এসে পড়েছে জানালায়। পাশের ঘর থেকে চায়ের কাপের শব্দ ভেসে আসছে।";
   el("readPrompt").textContent = suggested;
   function clearPreview() {
     receipt = take = null;
@@ -78,9 +78,9 @@
         if (stamp === generation) load(blob,true);
       };
       recorder.start();
-      voiceRoom.startMeter(stream);
+      voiceRoom.startMeter(stream,[el("refRecord")]);
       el("refRecord").textContent = "Finish recording"; el("excerptFields").hidden = true;
-      clearPreview(); notice("Recording. Read the suggested passage in your reel voice, or use your own words.");
+      clearPreview(); notice("Recording. Read the suggested passage in your natural speaking voice, or use your own words.");
       stopTimer = setTimeout(stopRecording,15500);
     } catch(e) {stream?.getTracks().forEach(t=>t.stop());el("refFile").disabled=false;notice(e.message);}
     finally { el("refRecord").disabled = false; }

@@ -64,7 +64,7 @@ def main():
                 return ctx.request.post(url+"/api/personal/reference/"+action,headers=HEADERS,data=data,timeout=300000)
             assert post(outside,"reset",{}).status==403
             ctx.add_cookies([dict(name="shor_personal_owner",value=cookie,domain="127.0.0.1",path="/api/")])
-            page=ctx.new_page();page.goto(url)
+            page=ctx.new_page();page.goto(url.rstrip("/")+"/editor.html")
             page.click("#voiceRoomLink")
             page.wait_for_selector("iframe[name=voice-booth]")
             booth = page.frame(name="voice-booth")
@@ -77,7 +77,7 @@ def main():
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             booth.click("#libraryToggle");booth.fill("#voiceSearch","no such voice")
             expect(booth.locator("#noVoices")).to_be_visible()
-            booth.fill("#voiceSearch","");preset=booth.locator('#presets [data-voice="bn-steady"]')
+            booth.fill("#voiceSearch","");preset=booth.locator('#presets button[data-voice="bn-steady"]')
             preset.click();booth.click("#voicePlay")
             booth.wait_for_function("document.querySelector('#voiceAudio').currentTime > 0")
             booth.click("#useVoice")
@@ -99,9 +99,12 @@ def main():
             booth.click("#personalRow")
             booth.click("#refRecord");expect(booth.locator("#refRecord")).to_have_text("Finish recording")
             expect(booth.locator("#monitorLabel")).to_have_text("Recording")
-            page.wait_for_timeout(6800);assert booth.locator("#elapsed").inner_text() != "00:00"
+            booth.wait_for_function("parseFloat(document.querySelector('#refRecord').style.getPropertyValue('--mic-level'))>0")
+            page.wait_for_timeout(6800)
+            assert booth.evaluate("document.querySelector('#elapsed').textContent!=='00:00' && document.querySelector('#refRecord').dataset.micTime===document.querySelector('#elapsed').textContent")
             booth.click("#refRecord")
             expect(booth.locator("#excerptFields")).to_be_visible(timeout=10000)
+            assert booth.locator("#refRecord").get_attribute("data-mic-time") is None
             assert booth.locator("#refEnd").input_value() and booth.locator("#refText").input_value()
             booth.locator("#refFile").set_input_files(str(path));expect(booth.locator("#refText")).to_have_value("")
             expect(booth.locator("#monitorLabel")).to_have_text("Selected excerpt")

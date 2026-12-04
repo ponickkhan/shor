@@ -155,7 +155,7 @@ def start(script, key):
             except subprocess.TimeoutExpired:
                 raise BlockingIOError("The previous worker is finishing. Try again shortly.")
         for old in base.iterdir():
-            if old.is_dir() and time.time()-old.stat().st_mtime > 86400:
+            if old.is_dir() and not (old / "saved-project").exists() and time.time()-old.stat().st_mtime > 86400:
                 shutil.rmtree(old)
         folder = base/secrets.token_hex(16)
         folder.mkdir(mode=0o700)

@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
-ENTRY = (Path(__file__).resolve().parents[1] / "web/index.html").as_uri()
+ENTRY = (Path(__file__).resolve().parents[1] / "web/editor.html").as_uri()
 FIRST = "শুরু করি এবার।"
 SECOND = "একই shot আবার shot দেখি।"
 

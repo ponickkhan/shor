@@ -54,7 +54,9 @@ def run():
                 unauth=p.request.new_context(base_url=url)
                 assert unauth.post("/api/narrations",data={"script":"আজ।"}).status==401
                 assert api.post("/api/narrations",data={"script":" "}).status==400
-                page.goto(url)
+                page.goto(url.rstrip("/")+"/editor.html")
+                page.click("#voiceButton")
+                page.locator("#voiceMenu").get_by_role("menuitemradio", name="Episode 6", exact=False).click()
                 expect(page.locator("#voice")).to_have_value(voice.EPISODE)
                 original=["আজ শুরু করি।","এবার শুনি।"]
                 page.evaluate("""text=>{
@@ -95,7 +97,7 @@ def run():
                 page.wait_for_function("playingFull && !document.querySelector('audio').paused")
                 assert page.locator("audio").evaluate("a=>a.currentSrc.startsWith('blob:')")
                 page.click("#toggle");page.click("#undoMix")
-                page.click("#trimOpen")
+                page.locator("#lineActions summary").click();page.click("#trimOpen")
                 page.locator("#trimHead").fill("80");page.locator("#trimHead").press("Tab")
                 page.click("#trimDone")
                 page.click("#openExport")

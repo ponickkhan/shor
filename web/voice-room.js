@@ -25,9 +25,9 @@ const voiceRoom = (() => {
     const booth = id === "bn-personal";
     get("booth").hidden = !booth;
     get("voiceDetail").hidden = booth;
-    get("detailTitle").textContent = name;
+    get("detailTitle").textContent = booth ? "Recording booth" : name;
     get("detailText").textContent = detail;
-    get("useVoice").href = "/?voice=" + encodeURIComponent(id);
+    get("useVoice").href = "editor.html?voice=" + encodeURIComponent(id);
     if (narrow.matches) showLibrary(false);
     const audio = get("voiceAudio");
     audio.pause();audio.removeAttribute("src");audio.load();audio.hidden = true;
@@ -36,12 +36,14 @@ const voiceRoom = (() => {
     get("voicePlay").disabled = false;get("voiceMessage").textContent = "";
   }
   get("personalRow").dataset.voice = selected;
+  showVoiceIdentity(get("personalRow").querySelector(".avatar"), selected);
   get("personalRow").setAttribute("aria-pressed","true");
   get("personalRow").onclick = () => choose("bn-personal","My voice","");
+  let presetsOnly = false;
   function filter() {
     const term = get("voiceSearch").value.trim().toLocaleLowerCase();
     const rows = [...document.querySelectorAll(".row")];
-    for (const row of rows) row.hidden = !row.textContent.toLocaleLowerCase().includes(term);
+    for (const row of rows) row.hidden = (presetsOnly && row === get("personalRow")) || !row.textContent.toLocaleLowerCase().includes(term);
     for (const id of ["presetLabel","personalLabel"]) {
       const group = id === "presetLabel" ? "#presets .row" : "#personalRow,#otherPersonal .row";
       get(id).hidden = ![...document.querySelectorAll(group)].some(row => !row.hidden);
@@ -49,9 +51,16 @@ const voiceRoom = (() => {
     get("noVoices").hidden = rows.some(row => !row.hidden);
   }
   get("voiceSearch").oninput = filter;
-  async function library() {
+  async function library(onlyPresets = false) {
+    presetsOnly = onlyPresets;
+    if (presetsOnly) {
+      get("booth").hidden = true;
+      get("detailTitle").textContent = "Voices";
+      document.querySelector(".apiLink").hidden = true;
+      showLibrary(true);
+    }
     try {
-      const response = await fetch("/api/voices");
+      const response = await fetch("/api/voices", {signal:AbortSignal.timeout(12000)});
       if (!response.ok) throw Error();
       const {voices} = await response.json();
       for (const id of ["otherPersonal","presets"]) get(id).replaceChildren();
@@ -59,7 +68,8 @@ const voiceRoom = (() => {
         const personal = voice.id.startsWith("bn-personal");
         const row = document.createElement("button"), avatar = document.createElement("span");
         row.className = "row";row.dataset.voice = voice.id;
-        avatar.className = "avatar preset";avatar.textContent = personal ? "৬" : "";
+        avatar.className = "avatar preset";
+        showVoiceIdentity(avatar, voice.id);
         avatar.setAttribute("aria-hidden","true");
         const label = document.createElement("span"), detail = document.createElement("small");
         label.textContent = personal ? "Episode 6" : voice.name;
@@ -68,6 +78,11 @@ const voiceRoom = (() => {
         get(personal ? "otherPersonal" : "presets").append(row);
       }
       filter();
+      if (presetsOnly) {
+        const first = voices.find(voice => !voice.id.startsWith("bn-personal"));
+        if (first) choose(first.id, first.name, first.detail);
+        else get("noVoices").hidden = false;
+      }
     } catch { get("presets").textContent = "Couldn’t load installed voices."; }
   }
   get("voicePlay").onclick = async () => {
@@ -98,7 +113,7 @@ const voiceRoom = (() => {
       levels = [];draw();
     }
   }
-  function drawExcerpt(w,h) {
+  function drawExcerpt(w,h,played,remaining) {
     const data = excerptAudio.getChannelData(0), rate = excerptAudio.sampleRate;
     const from = Math.max(0,Number(get("refStart").value)), end = Math.min(excerptAudio.duration,Number(get("refEnd").value));
     if (end <= from) return;
@@ -110,7 +125,7 @@ const voiceRoom = (() => {
       let peak = 0;
       for (let j=0;j<size;j+=Math.max(1,Math.floor(size/48))) peak = Math.max(peak,Math.abs(data[begin+j] || 0));
       const height = Math.max(1,h*Math.sqrt(peak));
-      pen.fillStyle = audio.currentTime >= from + (end-from)*i/bins ? "#ebb49b" : "#c4e9a6";
+      pen.fillStyle = audio.currentTime >= from + (end-from)*i/bins ? played : remaining;
       pen.fillRect(i*4,(h-height)/2,2,height);
     }
   }
@@ -123,25 +138,38 @@ const voiceRoom = (() => {
       canvas.width = Math.round(w*ratio);canvas.height = Math.round(h*ratio);
     }
     pen.setTransform(ratio,0,0,ratio,0,0);pen.clearRect(0,0,w,h);
-    if (excerptAudio && !document.body.classList.contains("live")) { drawExcerpt(w,h);return; }
     if (!document.body.classList.contains("live")) get("elapsed").textContent = "00:00";
+    const palette = getComputedStyle(canvas);
+    const signal = palette.getPropertyValue("--monitor-wave").trim();
+    const idle = palette.getPropertyValue("--monitor-idle").trim();
+    if (excerptAudio && !document.body.classList.contains("live")) {
+      drawExcerpt(w,h,palette.getPropertyValue("--monitor-played").trim(),signal);
+      return;
+    }
     const bars = Math.floor(w/4), offset = levels.length-bars;
     for (let i=0;i<bars;i++) {
       const value = levels[offset+i] || 0;
       const size = Math.max(1,Math.min(1,value)*h*.94);
-      pen.fillStyle = value ? "#c4e9a6" : "#738678";
+      pen.fillStyle = value ? signal : idle;
       pen.fillRect(i*4,h/2-size/2,2,size);
     }
   }
   new ResizeObserver(draw).observe(canvas);
+  document.addEventListener("shor-theme-change", draw);
   function stopMeter() {
     cancelAnimationFrame(frame);
     if (micContext) micContext.close().catch(()=>{});
     micContext = null;document.body.classList.remove("live");
+    for(const control of document.querySelectorAll("[data-mic-time]")){
+      delete control.dataset.micTime;
+      control.style.removeProperty("--mic-level");
+    }
     setExcerpt(excerptAudio);
   }
-  function startMeter(stream) {
-    stopMeter();levels = [];start = performance.now();document.body.classList.add("live");
+  function startMeter(stream, controls) {
+    stopMeter();
+    for(const control of controls){control.dataset.micTime="00:00";}
+    levels = [];start = performance.now();document.body.classList.add("live");
     get("scopeSource").textContent = "MIC INPUT";get("scopeScale").textContent = "−60 … 0 dBFS";
     get("monitorLabel").textContent = "Recording";get("elapsed").textContent = "00:00";
     let analyser, samples;
@@ -158,10 +186,14 @@ const voiceRoom = (() => {
         if (analyser && samples) {
           analyser.getFloatTimeDomainData(samples);
           const rms = Math.sqrt(samples.reduce((sum,v)=>sum+v*v,0)/samples.length);
-          levels.push(Math.max(0,(20*Math.log10(Math.max(.001,rms))+60)/60));
+          const level=Math.min(1,Math.max(0,(20*Math.log10(Math.max(.001,rms))+60)/60));
+          levels.push(level);
+          for(const control of controls)control.style.setProperty("--mic-level",(level*100).toFixed(1)+"%");
           if (levels.length > 512) levels.shift();
         }
-        get("elapsed").textContent = "00:"+String(Math.floor((now-start)/1000)).padStart(2,"0");draw();
+        const elapsed=timeLabel((now-start)/1000);
+        for(const control of controls)if(control.dataset.micTime!==elapsed)control.dataset.micTime=elapsed;
+        get("elapsed").textContent=elapsed;draw();
       }
       frame = requestAnimationFrame(tick);
     }

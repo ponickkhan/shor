@@ -102,7 +102,7 @@ def main():
             outsider=browser.new_context()
             response=outsider.request.post(url+"/api/render",data={"voice":voice.VOICE,"text":"বাংলা"})
             assert response.status==503
-            page.goto(url); page.select_option("#voice",voice.VOICE)
+            page.goto(url.rstrip("/")+"/editor.html"); page.select_option("#voice",voice.VOICE)
             page.fill("#source","আজকের রিলে দেখাই। আবার শুনি।"); page.click("#split")
             page.click("#renderAll")
             expect(page.locator("#playAll")).to_be_enabled(timeout=600000)

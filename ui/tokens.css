@@ -1,0 +1,46 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@source "./components";
+@source "./appearance.tsx";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@theme inline {
+  --color-popover: var(--control-face);
+  --color-popover-foreground: var(--studio-text);
+  --color-background: var(--control-face);
+  --color-accent: var(--control-hover);
+  --color-accent-foreground: var(--studio-text);
+  --color-input: var(--control-line);
+  --color-ring: var(--focus-blue);
+}
+:root { --focus-blue: #365db7; }
+:root[data-theme=dark] { --focus-blue: #a3bfff; }
+#appearanceMount { display: inline-flex; order: 1; }
+.mast #appearanceButton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  color: var(--studio-text); background: var(--control-face); border: 1px solid var(--control-line);
+  border-radius: 999px; padding: 0 12px; cursor: pointer; min-height: 33px;
+}
+#appearanceButton svg { width: 16px; height: 16px; fill: none; stroke: currentColor; }
+#appearanceButton:is(:hover,[data-state=open]) { background: var(--control-hover); }
+#appearance[data-slot] {
+  position: relative; inset: auto; margin: 0; width: min(270px, calc(100vw - 20px)); padding: 14px;
+  box-sizing: border-box; border: 1px solid var(--studio-rule); border-radius: 14px;
+  background: var(--control-face); color: var(--studio-text); box-shadow: var(--popover-shadow);
+  font: 13px/1.4 var(--studio-sans);
+}
+#appearanceTitle { margin: 0 0 11px; font: 600 14px/1.3 var(--studio-sans); }
+#appearance fieldset { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; padding: 0; border: 0; margin: 0; }
+#appearance label { display: grid; position: relative; gap: 7px; padding: 5px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
+#appearance label:hover { background: var(--control-hover); }
+#appearance label:has(:checked) { border-color: var(--focus-blue); }
+#appearance label:has(:focus-visible) { outline: 2px solid var(--focus-blue); outline-offset: 2px; }
+#appearance input { z-index: 1; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.themeCaption { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.themeSwatch { position: relative; overflow: hidden; height: 34px; border-radius: 4px; background: #eff1f6; border: 1px solid #bbbfcb; }
+.themeSwatch i { position: absolute; inset: 0 auto 0 0; width: 20%; background: #d4d9e3; }
+.themeSwatch b { position: absolute; inset: 9px 9px auto 33%; height: 3px; border-radius: 2px; color: #8590a6; background: currentColor; box-shadow: 0 6px currentColor; }
+[data-choice=dark] .themeSwatch { background: #262a35; border-color: #555b69; }
+[data-choice=dark] .themeSwatch i { background: #191c25; }
+[data-choice=system] .themeSwatch { background: linear-gradient(115deg,#eff1f6 50%,#262a35 50%); }
+.themeCheck { position: absolute; top: 6px; right: 6px; border-radius: 50%; background: var(--focus-blue); color: var(--control-face); }
+@media(max-width:600px){.mast #appearanceButton { width:32px;padding:0; }#appearanceButton span { display:none; }}

@@ -1,11 +1,8 @@
-@font-face {
-  font-family:"Shor Bangla";src:url("NotoSansBengali-Regular.ttf") format("truetype");font-display:swap
-}
 :root {
   --desk:#242324;--panel:#2d2b2d;--steel:#484547;--silver:#b9b4ad;--white:#fbf7ed;
   --leaf:#f6f2e8;--ink:#26231f;--pencil:#736e65;--rule:#d3cdc0;
-  --red:#aa3d29;--signal:#fc956e;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
-  --sans:"Helvetica Neue",Arial,"Shor Bangla",sans-serif;--type:"Shor Bangla",Georgia,serif;
+  --red:#aa3d29;--signal:#fc956e;--mono:var(--studio-mono);
+  --sans:var(--studio-sans);--type:"Shor Bangla",Georgia,serif;
   --side:clamp(214px,20vw,292px);--margin:clamp(24px,4.6vw,86px);
   font:14px/1.45 var(--sans);color:var(--ink);background:var(--desk)
 }
@@ -73,7 +70,7 @@ textarea{width:100%;display:block;resize:vertical;border:0;border-radius:0;backg
 .transport{gap:4px}.transport button{border:0;color:#d3cec7;width:32px;height:38px;padding:7px}.transport svg{width:100%;height:100%;fill:currentColor}
 .transport #toggle{color:var(--ink);background:var(--signal);border-radius:50%;width:44px;height:44px;padding:12px}
 .rail{height:38px;position:relative;background:linear-gradient(#4e5552,#4e5552) center/100% 2px no-repeat}
-#seek{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;opacity:0}.rail:focus-within{outline:2px solid var(--signal)}
+#seek{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;opacity:0}
 #playhead{position:absolute;top:50%;left:0;width:6px;height:10px;transform:translate(-50%,-50%);border-radius:2px;background:var(--phosphor);pointer-events:none}
 .times{min-width:64px;display:flex;align-items:baseline;gap:4px;flex-direction:column;line-height:1}.times #elapsed{font-size:22px;letter-spacing:-.05em;color:#ffe1bf}.times #duration{font-size:10px;color:var(--silver)}
 #speed{border-color:var(--steel);color:var(--white);font-size:12px;color-scheme:dark}

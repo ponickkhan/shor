@@ -26,9 +26,36 @@ const studioNav = (() => {
     $("alignWords").hidden=!arranger.alignmentAvailable;
     update();
   }
+  let voiceLoadTimer;
+  const loading = document.getElementById("voiceLoading");
+  function voiceReady() {
+    clearTimeout(voiceLoadTimer);
+    panel.removeAttribute("aria-busy");
+    loading.hidden = true;
+  }
+  function openBooth() {
+    panel.setAttribute("aria-busy","true");
+    voiceLoadTimer = setTimeout(() => { loading.hidden = false; }, 180);
+    frame = document.createElement("iframe");
+    frame.name = "voice-booth";
+    frame.title = "Voice library and recording booth";
+    frame.addEventListener("load", () => {
+      if (!frame.contentWindow.voiceRoomStartup) {
+        voiceReady();
+        loading.hidden = false;
+        loading.textContent = "Couldn’t open Voices. ";
+        const retry = document.createElement("button");
+        retry.textContent = "Retry";
+        retry.onclick = () => { frame.remove(); loading.textContent = "Opening voices…"; openBooth(); };
+        loading.append(retry);
+      }
+    });
+    frame.src = "my-voice.html";
+    panel.append(frame);
+  }
   function ready() {
     enabled = true;
-    document.getElementById("studioNav").hidden = false;
+    voicesLink.hidden = false;
     sync();
   }
   function sync() {
@@ -41,15 +68,11 @@ const studioNav = (() => {
     }
     const booth = frame?.contentDocument;
     if (opening) {
+      generationHistory.stop();
       clearTimeout(gapTimer);previewVersion++;$("player").pause();
       for (const pop of document.querySelectorAll(":popover-open")) pop.hidePopover();
       $("voiceProject").textContent = (project.title || "Untitled narration") + ($("linePanel").hidden ? "" : " · "+voiceTarget().replace("Use for line ","Line "));
-      if (!frame) {
-        frame = document.createElement("iframe");
-        frame.name = "voice-booth";frame.title = "Voice library and recording booth";
-        frame.src = "my-voice.html";
-        panel.append(frame);
-      }
+      if (!frame) openBooth();
     } else {
       booth?.querySelectorAll("audio").forEach(audio=>audio.pause());
       syncVoices().catch(e=>say(e.message,true));
@@ -58,6 +81,12 @@ const studioNav = (() => {
     panel.hidden = !opening;
     for (const surface of document.querySelectorAll(".layout,.dock")) surface.inert = opening;
     document.body.classList.toggle("studioVoices",opening);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      (opening ? panel : document.querySelector(".paper")).animate(
+        [{opacity:.7, transform:"translateY(3px)"}, {opacity:1, transform:"translateY(0)"}],
+        {duration:150, easing:"ease-out"}
+      );
+    }
     (opening ? voicesLink : editor).setAttribute("aria-current","page");
     (opening ? editor : voicesLink).removeAttribute("aria-current");
     document.title = (opening ? "Voices" : "Script desk")+" · Shor Studio";
@@ -75,6 +104,6 @@ const studioNav = (() => {
     location.hash="editor";
   }
   window.addEventListener("hashchange",sync);
-  return {ready,applyVoice,voiceTarget};
+  return {ready,applyVoice,voiceTarget,voiceReady};
 })();
 window.studioWorkspace = studioNav;

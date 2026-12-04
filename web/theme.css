@@ -1,26 +1,15 @@
 /* Appearance is resolved in the head, before the editor or its canvas mounts. */
 :root {
-  --menu-bg:#232625; --menu-fg:#f0f3ee; --menu-edge:#464b47; --menu-row:#353c37;
+  --menu-bg:var(--control-face); --menu-fg:var(--studio-text); --menu-edge:var(--studio-rule); --menu-row:var(--control-hover);
   --ruler-tick:#5c646b; --ruler-ink:#a5acb4;
 }
 #ruler{color:var(--ruler-ink)}
 .mastActions{display:flex;align-items:center;gap:8px}
-#appearanceButton{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:5px 9px;background:transparent;color:var(--menu-fg);border:1px solid var(--menu-edge);border-radius:7px;font-size:12px}
-#appearanceButton svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6}
-#appearanceButton path{fill:currentColor;stroke:none}
-#appearance{inset:58px 95px auto auto;margin:0;padding:7px;width:171px;background:var(--menu-bg);color:var(--menu-fg);border:1px solid var(--menu-edge);border-radius:10px;box-shadow:0 6px 24px #0002}
-#appearance fieldset{border:0;padding:0;margin:0}
-#appearance legend{padding:5px 8px;font-size:12px;color:var(--menu-fg);opacity:.75}
-#appearance label{position:relative;display:flex;align-items:center;justify-content:space-between;padding:7px 9px;border-radius:5px;cursor:pointer;font-size:13px}
-#appearance input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
-#appearance label:hover,#appearance label:has(:checked),#appearanceButton:hover{background:var(--menu-row)}
-#appearance label:has(:checked)::after{content:"";width:5px;height:9px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateX(-3px) rotate(45deg);pointer-events:none}
-#appearance label:has(:focus-visible){outline:2px solid currentColor;outline-offset:-2px}
-@media(max-width:600px){#appearance{inset:50px 8px auto auto}#appearanceButton span{display:none}#appearanceButton{width:32px;min-height:32px;padding:0}.mastActions{gap:5px}}
+@media(max-width:600px){.mastActions{gap:5px}}
 
 :root[data-theme="light"]{
-  --surface:#fff; --surface-soft:#f7f8f6; --surface-hover:#eaf0e9; --edge:#d9ded8;
-  --text:#1a211d; --muted:#546057; --green:#245b41; --tint:#dcecdf;
+  --surface:var(--control-face); --surface-soft:var(--studio-panel); --surface-hover:var(--control-hover); --edge:var(--studio-rule);
+  --text:var(--studio-text); --muted:var(--studio-muted); --green:var(--ring); --tint:var(--control-active);
   --menu-bg:var(--surface); --menu-fg:var(--text); --menu-edge:var(--edge); --menu-row:var(--surface-hover);
   --ruler-ink:var(--muted); --ruler-tick:#9ba69d;
   --desk:var(--surface);--leaf:var(--surface);--ink:var(--text);--rule:var(--edge);--steel:var(--edge);--silver:var(--muted);--red:var(--green);
@@ -28,17 +17,17 @@
 }
 html[data-theme="light"] {
   & body:has(.dock), & .paper{
-    --console:var(--surface-soft);--canvas:var(--surface);--line:var(--edge);--accent:var(--green);
+    --console:var(--surface-soft);--canvas:var(--studio-bg);--line:var(--edge);--accent:var(--green);
     --ink:var(--text);--pencil:var(--muted);--leaf:var(--surface);--rule:var(--edge);--red:var(--green);
-    --phosphor:var(--green);--cursor:#955214;--ink-ready:#f0f5ef;--ink-current:#dcecdf;--ink-focus:#cbe6d2;--selection:#43775f;
+    --phosphor:var(--green);--cursor:var(--play-position);
     color:var(--text);color-scheme:light;
   }
   & :is(.mast,.paperbar,.deck,.spliceHead,.dock,.stripArea,.trackBed){background:var(--surface);color:var(--text);border-color:var(--edge)}
-  & :is(.mast .brand,.utility .brand,.docTitle #title,.folioMeta #count,#lineExcerpt,#lineTools,.laneTitle,.track strong,.times #elapsed){color:var(--text)}
+  & :is(.mast .brand,.utility .brand,.docTitle #title,.folioMeta #count,#lineTools,.laneTitle,.track strong,.times #elapsed){color:var(--text)}
   & .mast .brand span{color:var(--green)}
   & :is(.folio .docTitle h1,.folioMeta,#engineNote,.scriptSettings,.voiceSetting>label,#productionToggle,#findLine,#saved,#closeTools,#toolbarLine,.paper .segmentlabel,.track button,.times #duration,#wordSource,#laneDuration,.lineStamp #trimLength,#clipIndex,#clipRange){color:var(--muted)}
-  & :is(.mast #openExport,.paper .projectCommands .commands .primary,#lineTools #renderClip,#exportPanel #export,.breakFoot button[type=submit]){background:#202a23;color:white;border-color:#202a23}
-  & :is(.paper .projectCommands .commands .primary,#lineTools #renderClip,#exportPanel #export,.mast #openExport):hover:enabled{background:#344438;color:white}
+  & :is(.paper .projectCommands .commands .primary,#lineTools #renderClip,#exportPanel #export,.breakFoot button[type=submit]){background:var(--action);color:var(--action-ink);border-color:var(--action)}
+  & :is(.paper .projectCommands .commands .primary,#lineTools #renderClip,#exportPanel #export):hover:enabled{background:color-mix(in srgb,var(--action) 92%,black);color:var(--action-ink)}
   & .paper .projectCommands .commands button,& .paperbar .switch button{color:var(--muted)}
   & .paperbar .switch button[aria-pressed=true],& .paper .take[data-active=true] .segmentlabel{color:var(--green);background:var(--surface-hover)}
   & :is(.voiceSetting .masterVoice,.mixNumber,.exportRow select,.formatSwitch,.findcue,#breakEditor input,#trimPanel input){background-color:var(--surface);border-color:var(--edge);color:var(--text)}
@@ -53,10 +42,8 @@ html[data-theme="light"] {
   & .paper #scriptReader .current{color:var(--text)}
   & #draftPage{border-color:var(--edge)} & #draftPage:focus-within{border-color:var(--green)}
   & #draftPage:focus-within #draftInk{--wash:var(--tint)}
-  & .takebody:before{background:var(--edge)} & .take[data-active=true] .takebody:before{background:var(--green)}
-  & .paper :is(.wordOverlay,#scriptReader) .lit{background:var(--green);color:white;box-shadow:.08em 0 var(--green),-.08em 0 var(--green)}
+  & .paper :is(.wordOverlay,#scriptReader) .lit{background:var(--action);color:var(--action-ink);box-shadow:.08em 0 var(--action),-.08em 0 var(--action)}
   & .gapHandle{color:var(--muted)} & :is(.gapLabel,.gapHandle:after){border-color:#a9b7ab}
-  & .gapHandle:is([data-dragging],[data-drop]),& .placingBreak .gapHandle:not([hidden]){background:var(--tint);color:var(--green)}
   & :is(#clipDesk,.trackBed .laneBar){color:var(--text);background:var(--surface-soft);border-color:var(--edge)}
   & :is(.clipSection h3,.mixSection .mixFader label,.mixNumber input,#clipDesk .uiIcon){color:var(--text)}
   & .mixFader svg{stroke:var(--muted)}
@@ -65,13 +52,13 @@ html[data-theme="light"] {
   & .mixFader input::-moz-range-progress{background:#3b5746}
   & .mixFader input::-webkit-slider-thumb,& #zoomSlider::-webkit-slider-thumb{background:#253c2c}
   & .mixFader input::-moz-range-thumb,& #zoomSlider::-moz-range-thumb{background:#253c2c}
-  & #clipDesk .clipSection button,& #auditionLine,& #retakeLine,& #trimPanel button{color:var(--text);background:var(--surface);border-color:var(--edge)}
-  & #clipDesk .clipSection button:hover:enabled{background:var(--surface-hover)}
+  & #clipDesk .clipSection:where(:not(#inspectorVoice)) button,& #trimPanel button{color:var(--text);background:var(--surface);border-color:var(--edge)}
+  & #clipDesk .clipSection:where(:not(#inspectorVoice)) button:hover:enabled{background:var(--surface-hover)}
   & #clipDesk #muteLine[aria-pressed=true]{background:#f3decc}
   & #clipDesk #muteLine[aria-pressed=true] svg{stroke:#843c13}
   & :is(.transport button,.deck .zoomTools button,.deck #toolsToggle,.deck .playOptions button,#mobilePlayback .playOptions button,.trackBed #compactLane,.track #monitorVoice,#followScript,.dock #readAlong button){color:var(--muted);border-color:var(--edge)}
-  & .dock .transport button#toggle{background:var(--text);color:#fff}
-  & .transport #toggle:hover:enabled{background:#38483c;color:#fff}
+  & .dock .transport button#toggle{background:var(--action);color:var(--action-ink)}
+  & .transport #toggle:hover:enabled{background:color-mix(in srgb,var(--action) 92%,black);color:var(--action-ink)}
   & .transport button:hover:enabled,& .deck :is(.zoomTools button,#speed,#toolsToggle,.playOptions button):hover{background:var(--surface-hover);color:var(--text)}
   & .deck #toolsToggle[aria-expanded=true],& .deck .zoomTools [aria-pressed=true],& #followScript[aria-pressed=true],& .dock #readAlong button[aria-current=true]{background:var(--tint);color:var(--green)}
   & .deck .zoomTools{border-color:var(--edge)}

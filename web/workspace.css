@@ -1,35 +1,181 @@
-/* Studio navigation stays in place while the editor and booth switch. */
-.mast:has(#studioNav){display:flex;align-items:center;gap:14px;padding-inline:16px}
-.mast:has(#studioNav) .brand{padding:0}
-#studioNav{display:flex;align-items:center;gap:3px;border:1px solid var(--menu-edge);padding:3px;border-radius:10px}
-#studioNav[hidden]{display:none}
-#studioNav a{font:550 13px/1 var(--sans);text-decoration:none;padding:7px 13px;border-radius:6px;color:var(--menu-fg)}
-#studioNav a:hover,#studioNav a[aria-current]{background:var(--menu-row)}
-#studioNav a[aria-current]{box-shadow:inset 0 0 0 1px var(--menu-edge)}
-.mast:has(#studioNav) .projectTitle{margin-inline-start:auto;min-width:0}
-#voiceProject{display:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-.studioVoices #voiceProject{display:block}
-.studioVoices :is(#saved,#openExport){display:none}
-.studioVoices :is(.layout,.dock){visibility:hidden}
-#voiceWorkspace{position:fixed;inset:54px 0 0;z-index:3;background:var(--menu-bg)}
-#voiceWorkspace iframe{border:0;display:block;width:100%;height:100%}
-@media(max-width:720px){
-  #voiceWorkspace{top:46px}
-  .mast:has(#studioNav){padding-inline:10px;gap:7px}
-  .mast:has(#studioNav) .brand strong{display:none}
-  #studioNav a{padding:6px 9px}
-  .mast:has(#studioNav) .projectTitle{overflow:hidden;padding:0}
+/* Shared studio header, mounted above the editor, the library and the voice booth. */
+.mast:has(#studioNav) {
+  display: flex; align-items: center; gap: 14px; padding-inline: 18px;
+  height: var(--studio-header); min-width: 0; box-sizing: border-box;
+  background: var(--studio-bg); border-bottom: 1px solid var(--studio-rule);
+  color: var(--studio-text); font: 14px/1.45 var(--studio-sans);
 }
-@media(max-width:480px){body:not(.studioVoices) .mast:has(#studioNav) #saved{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.mast:has(#studioNav) .brand {
+  display: flex; align-items: center; gap: 9px; padding: 0; white-space: nowrap;
+}
+.mast:has(#studioNav) .brand span { font: 28px/1 "Shor Bangla", sans-serif; letter-spacing: -.06em; color: var(--ring); }
+.mast:has(#studioNav) .brand strong { font-size: 14px; font-weight: 650; letter-spacing: -.035em; }
+#studioNav {
+  display: flex; align-items: center; height: 100%; gap: 3px; padding: 0; border: 0;
+}
+#studioNav a {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding-inline: 12px;
+  border-radius: 999px; text-decoration: none; color: var(--studio-muted); font: 500 13px/1 var(--studio-sans);
+}
+#studioNav a:hover { color: var(--studio-text); background: var(--control-hover); }
+#studioNav a[aria-current=page] { color: var(--studio-bg); background: var(--studio-text); font-weight: 650; }
+@media (min-width:721px) {
+  .mast:has(#studioNav) .brand { padding-inline-end: 19px; border-inline-end: 1px solid var(--studio-rule); }
+  #studioNav { gap: 5px; }
+}
+.mast:has(#studioNav) .projectTitle { margin-inline-start: auto; min-width: 0; }
+.mast:has(#studioNav) .mastActions { margin-inline-start: 0; }
+.studioProjects .mast:has(#studioNav) .mastActions { margin-inline-start: auto; }
+.mast #appearanceButton { font: 550 12px/1 var(--studio-sans); order: 1; }
+.mast #openExport .exportLabel { font: inherit; }
+#appearance { inset: var(--studio-header) 18px auto auto; }
+#voiceProject { display: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.studioVoices #voiceProject { display: block; }
+.studioVoices :is(#saved,#openExport,#editorHistory) { display: none; }
+.studioVoices :is(.layout,.dock) { visibility: hidden; }
+#voiceWorkspace { position: fixed; inset: var(--studio-header) 0 0; z-index: 3; background: var(--studio-bg); }
+#voiceWorkspace iframe { border: 0; display: block; width: 100%; height: 100%; }
 
-#editorHistory{display:flex;align-items:center;gap:2px;padding-inline-start:10px;border-inline-start:1px solid var(--menu-edge)}
-#editorHistory button{display:grid;place-items:center;width:31px;height:32px;padding:0;border:0;border-radius:6px;color:var(--menu-fg);background:transparent}
-#editorHistory button:hover:enabled{background:var(--menu-row)}
-#editorHistory button:disabled{opacity:.32}
-#editorHistory svg{width:18px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.studioVoices #editorHistory{display:none}
-@media(max-width:480px){#editorHistory{padding-inline-start:4px;gap:0}#editorHistory button{width:27px}.mast:has(#studioNav){gap:4px;padding-inline:6px}}
-@media(max-width:380px){
-  #studioNav a{padding-inline:6px}
-  .mast #openExport{padding-inline:8px;gap:4px}
+#editorHistory {
+  display: flex; align-items: center; gap: 2px; padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--studio-rule);
 }
+#editorHistory button {
+  display: grid; place-items: center; width: 31px; height: 32px; padding: 0;
+  border: 0; border-radius: 6px; color: var(--studio-muted); background: transparent;
+}
+#editorHistory button:hover:enabled { background: var(--control-hover); color: var(--studio-text); }
+#editorHistory button:disabled { opacity: .32; }
+#editorHistory svg { width: 18px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width:720px) {
+  .mast:has(#studioNav) { padding-inline: 10px; gap: 8px; }
+  .mast:has(#studioNav) .brand strong { display: none; }
+  #studioNav a { padding-inline: 9px; }
+  .mast:has(#studioNav) .projectTitle { overflow: hidden; padding: 0; }
+}
+@media (max-width:480px) {
+  .mast:has(#studioNav) { gap: 4px; padding-inline: 6px; }
+  #studioNav a { padding-inline: 6px; }
+
+  #saved { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #editorHistory { padding-inline-start: 3px; gap: 0; }
+  #editorHistory button { width: 25px; }
+}
+@media (max-width:440px) {
+  .mast #openExport .exportLabel { display: none; }
+}
+@media (max-width:365px) {
+  .mast #appearanceButton { width: 27px; }
+  .mast #openExport { padding-inline: 6px; }
+  .mast #openExport .exportLabel { display: none; }
+}
+
+.studioNavIcon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 720px) {
+  .studioNavIcon { display: none; }
+}
+
+/* The same three destinations run down the desktop workspace. */
+@media (min-width:1051px) {
+  :root { --studio-rail: 74px; }
+  .mast:has(#studioNav) { padding-inline-start: calc(var(--studio-rail) + 14px); }
+  .mast #studioNav {
+    position: fixed; z-index: 4; inset: 0 auto 0 0; height: auto;
+    width: var(--studio-rail); box-sizing: border-box;
+    flex-direction: column; justify-content: center; gap: 6px;
+    background: var(--studio-panel); border-inline-end: 1px solid var(--studio-rule);
+  }
+  .mast #studioNav a {
+    position: relative; justify-content: center; width: 42px; height: 42px;
+    padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--studio-muted);
+  }
+  .mast #studioNav a .solidGlyph { width: 21px; height: 21px; }
+  .mast #studioNav a:hover { background: var(--control-hover); color: var(--studio-text); }
+  .mast #studioNav a[aria-current=page] { background: #427ce1; color: white; }
+  .mast #studioNav a:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+  .mast #studioNav a span {
+    position: absolute; inset-inline-start: calc(100% + 9px); top: 50%; transform: translateY(-50%);
+    pointer-events: none; opacity: 0; padding: 6px 10px; border-radius: 7px;
+    background: var(--studio-text); color: var(--studio-bg); font: 550 12px/1.25 var(--studio-sans);
+    white-space: nowrap; box-shadow: var(--control-shadow);
+  }
+  .mast #studioNav a:is(:hover,:focus-visible) span { opacity: 1; }
+  .mast:has(#studioNav) .brand {
+    position: fixed; z-index: 5; inset: 18px auto auto 0; width: var(--studio-rail);
+    justify-content: center; padding: 0; border: 0;
+  }
+  .mast:has(#studioNav) .brand span { color: var(--studio-text); }
+  .mast:has(#studioNav) .brand strong { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .mast #appearanceMount {
+    position: fixed; z-index: 5; bottom: 18px; left: calc((var(--studio-rail) - 42px) / 2);
+  }
+  .mast #appearanceMount #appearanceButton {
+    width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--studio-text); color: var(--studio-bg);
+  }
+  .mast #appearanceButton svg { width: 19px; height: 19px; }
+  .mast #appearanceButton span { display: none; }
+  .mast #editorHistory { border-inline-start: 0; padding-inline-start: 0; }
+  .studioProjects .mast:has(#studioNav) { height: 0; border: 0; }
+  .studioProjects { --studio-header: 0px; }
+  body.studioProjects { padding-inline-start: var(--studio-rail); }
+  .studioProjects .mast { margin-inline-start: calc(-1 * var(--studio-rail)); }
+  body:has(.dock) .layout { margin-inline-start: var(--studio-rail); }
+  #voiceWorkspace { inset-inline-start: var(--studio-rail); }
+  .mast .episodeTitle {
+    position: absolute; left: 50%; transform: translateX(-50%); width: min(30vw, 460px);
+    margin: 0; line-height: 1;
+  }
+  .mast .episodeTitle #title {
+    width: 100%; max-width: none; text-align: center; text-overflow: ellipsis; padding: 6px;
+    border: 0; border-radius: 6px; background: transparent; color: var(--studio-text);
+    font: 600 16px/1.4 var(--studio-sans);
+  }
+  .mast .episodeTitle #title:is(:hover,:focus) { background: var(--control-hover); }
+  .studioVoices .episodeTitle { display: none; }
+}
+
+.mast #studioNav .solidGlyph { display:block; fill:currentColor; stroke:none; box-sizing:border-box; }
+@media (max-width:1050px) {
+  .mast #studioNav a { display:inline-flex; align-items:center; gap:5px; }
+  .mast #studioNav .solidGlyph { width:16px; height:16px; }
+  .mast #studioNav a[aria-current=page] { background:#376ac4; color:white; }
+}
+@media (max-width:600px) {
+  .mast #studioNav a { justify-content:center; width:34px; height:34px; padding:0; border-radius:50%; }
+  .mast #studioNav .solidGlyph { width:18px; height:18px; }
+  .mast #studioNav a span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}
+.mast #studioNav a[hidden] { display:none; }
+
+@media (min-width:1051px) {
+  .mast #studioNav { gap: 10px; }
+  .mast #studioNav a { width: 46px; height: 46px; }
+  .mast #studioNav a .solidGlyph { width: 25px; height: 25px; }
+  .mast #studioNav a[aria-current=page] { box-shadow: inset 0 0 0 1px #0001; }
+}
+
+@media(min-width:1051px) {
+  .mast #studioNav #projectsLink { position: absolute; top: 74px; }
+}
+@media(max-width:1050px) {
+  #studioNav #projectsLink { margin-inline-end: 3px; }
+}
+#voiceWorkspace[aria-busy=true] iframe { visibility: hidden; }
+#voiceLoading {
+  position: absolute; z-index: 1; inset: 0; padding: clamp(24px,5vw,64px); box-sizing: border-box;
+  background: var(--studio-bg); color: var(--studio-muted); font: 13px/1.5 var(--studio-sans);
+}
+#voiceLoading .loadingLines { display: block; width: min(520px,90%); height: 78px; margin-block-end: 12px;
+  background: linear-gradient(var(--control-hover) 0 0) left top / 38% 18px,
+    linear-gradient(var(--control-hover) 0 0) left 36px / 86% 9px,
+    linear-gradient(var(--control-hover) 0 0) left 58px / 66% 9px; background-repeat: no-repeat; }

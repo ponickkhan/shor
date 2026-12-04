@@ -137,8 +137,8 @@ body.compactTrack{--bay:243px;--lane-height:38px}
 body:has(.dock){
   --side:clamp(300px,24vw,368px);
   --margin:clamp(20px,3.1vw,58px);--lane-height:76px;
-  --console:#191b1b;--canvas:#121415;--line:#343839;--accent:#c9edbf;
-  display:grid;grid-template-rows:54px minmax(0,1fr) auto;height:100dvh;overflow:hidden;
+  --console:var(--studio-panel);--canvas:var(--studio-bg);--line:var(--studio-rule);--accent:var(--ring);
+  display:grid;grid-template-rows:var(--studio-header) minmax(0,1fr) auto;height:100dvh;overflow:hidden;
   color-scheme:dark;background:var(--canvas)
 }
 body.compactTrack:has(.dock){--lane-height:40px}
@@ -195,9 +195,9 @@ body.compactTrack:has(.dock){--lane-height:40px}
 .clipSection{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
 .clipSection:last-of-type{border-bottom:0}.clipSection h3{margin:0 0 10px}
 .editGrid,.orderTools{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-#clipDesk .clipSection button{min-height:35px;padding:5px 7px;display:flex;align-items:center;gap:6px;justify-content:center;font:500 12px var(--sans);color:#e4ebe0;background:#222922;border:1px solid #384137;border-radius:6px}
-#clipDesk .clipSection button:hover:enabled{background:#303a2e;border-color:#687b62}
-#clipDesk .clipSection button:disabled{opacity:.45}
+#clipDesk .clipSection:where(:not(#inspectorVoice)) button{min-height:35px;padding:5px 7px;display:flex;align-items:center;gap:6px;justify-content:center;font:500 12px var(--sans);color:#e4ebe0;background:#222922;border:1px solid #384137;border-radius:6px}
+#clipDesk .clipSection:where(:not(#inspectorVoice)) button:hover:enabled{background:#303a2e;border-color:#687b62}
+#clipDesk .clipSection:where(:not(#inspectorVoice)) button:disabled{opacity:.45}
 #clipDesk .uiIcon{width:14px;height:14px;color:#b5cfac}
 .mixSection label{justify-content:space-between;font:13px var(--sans);margin:8px 0}
 .mixSection select{font:12px var(--mono);background-color:#252b24;border-color:#41493f;min-width:82px}
@@ -229,7 +229,7 @@ body.compactTrack:has(.dock){--lane-height:40px}
 .transport{gap:2px}.transport button{display:grid;place-items:center;width:34px;height:40px;padding:0;color:#c8ccca;border-radius:7px}
 .transport button:hover:enabled{background:#282c2c;color:white}
 .transport button svg{width:18px;height:18px}
-.transport #previous svg,.transport #next svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+
 .transport #toggle{width:46px;height:46px;padding:0;background:#f6f7f2;color:#191c1a;box-shadow:inset 0 0 0 1px #ffffff30}
 .transport #toggle:hover:enabled{background:white;color:black}.transport #toggle:active:enabled{transform:scale(.96)}
 .transport #toggle svg{width:20px;height:20px}
@@ -278,7 +278,7 @@ body.compactTrack:has(.dock){--lane-height:40px}
   .deck{gap:8px}.deck .zoomTools{padding-left:4px}
 }
 @media(max-width:720px){
-  body:has(.dock){--margin:16px;--lane-height:58px;grid-template-rows:46px minmax(0,1fr) auto}
+  body:has(.dock){--margin:16px;--lane-height:58px}
   body.compactTrack:has(.dock){--lane-height:37px}.mast{height:46px;padding-right:12px;gap:4px}
   .mast .brand strong{display:block;font-size:13px}.mast .brand{gap:6px;padding-left:12px}
   .mast .projectTitle{border:0;padding:0 6px;text-align:right}.export{min-height:32px}
@@ -331,16 +331,10 @@ body.compactTrack:has(.dock){--lane-height:40px}
 .clipDetail{margin:18px 0 14px;padding-bottom:14px}
 .lineStamp{display:flex;align-items:baseline;justify-content:space-between}
 .lineStamp #trimLength,#clipIndex,#clipRange{font:11px var(--mono);color:#a8b4a9}
-#lineExcerpt{font:17px/1.5 "Shor Bangla",var(--sans);margin:7px 0;color:#ecf0e8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .clipSection h3,.lineVoice h3 label{font:600 13px var(--sans);color:#edf2ec}
 .lineVoice select{width:100%;min-width:0;min-height:38px;background-color:#202423;border:1px solid #3b413d;color:#e5ece4;border-radius:7px;font-size:13px;text-overflow:ellipsis}
 @media(max-width:720px){.scriptSettings{margin-bottom:6px;gap:3px}.voiceSetting{gap:3px}.voiceSetting>label{font-size:11px}.voiceSetting .masterVoice{max-width:clamp(92px,32vw,160px)}#findLine{white-space:nowrap}.mast{grid-template-columns:auto minmax(0,1fr) auto}}
 
-.lineAudition{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.lineAudition #clipRange{margin-inline-end:auto}
-#retakeLine:not([hidden]),#auditionLine{display:flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid #414943;border-radius:15px;color:#e3ebe2;font:500 11px var(--sans)}
-#auditionLine:before{content:"";border-block:4px solid transparent;border-left:6px solid currentColor}
-#auditionLine[data-playing=true]:before{border:0;width:7px;height:8px;background:linear-gradient(to right,currentColor 35%,transparent 35% 65%,currentColor 65%)}
 #muteLine[aria-pressed=true] svg{background:linear-gradient(45deg,transparent 45%,currentColor 46% 53%,transparent 54%)}
 
 /* Keep the editing commands on one stationary surface as the manuscript scrolls. */
@@ -367,13 +361,32 @@ body.compactTrack:has(.dock){--lane-height:40px}
 .paper .take[data-active=true] .takebody{border-color:#a8c0ac}
 .paper .take:last-child{padding-bottom:20px}.paper .gutter{opacity:.75}
 .paper .take[data-active=true] .gutter{opacity:1}.paper .take[data-active=true] .segmentlabel{border:0}
-.gapHandle{grid-column:2;display:flex;align-items:center;gap:9px;min-width:0;height:var(--gap-space,20px);padding:0 6px 0 12px;width:100%;border:0;border-radius:0;color:#adbaaf;cursor:ns-resize;touch-action:none;user-select:none}
-.gapHandle .gapLabel{border:1px solid #4c5a50;border-radius:12px;padding:1px 7px;font:10px/1.4 var(--mono);white-space:nowrap}
-.gapHandle:after{content:"";flex:1;border-top:1px dashed #465148}
-.gapHandle:not([data-custom=true]):not(:hover):not(:focus-visible):not([data-dragging]):not([data-drop])>*,
-.gapHandle:not([data-custom=true]):not(:hover):not(:focus-visible):not([data-dragging]):not([data-drop]):after{opacity:0}
-.placingBreak .gapHandle:not([hidden]){background:#25302788;outline:1px dashed #617c64}
-.gapHandle[data-dragging],.gapHandle[data-drop]{color:#e1eddf;background:#253027}
+/* The transparent boundary stays available to pointers and keyboard focus. */
+.gapHandle {
+  grid-column: 2; position: relative; display: flex; align-items: center; gap: 7px;
+  height: 20px; width: 100%; min-width: 0; padding: 0 6px;
+  border: 0; background: transparent; color: var(--studio-muted); opacity: var(--gap-reveal, 0);
+  cursor: ns-resize; touch-action: none; user-select: none;
+}
+.gapLabel {
+  padding: 1px 7px; border: 1px solid var(--control-line); border-radius: 12px;
+  background: var(--studio-bg); color: var(--studio-text); font: 500 11px/1.4 var(--studio-sans);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.gapHandle[data-custom=true] { height: 28px; opacity: 1; }
+.gapHandle[data-custom=true] .gapLabel { background: transparent; color: var(--studio-muted); }
+.gapHandle[data-custom=true] .gapHint { display: none; }
+.gapHandle:disabled:not([data-custom=true]) { opacity: 0; }
+.gapHandle:active:enabled { transform: none; }
+.gapHint { font: 11px/1.3 var(--studio-sans); white-space: nowrap; }
+.gapHandle::after { content: ""; flex: 1; border-top: 1px dashed var(--control-line); }
+.take:has(.gapHandle:is(:focus-visible, [data-dragging], [data-drop], [aria-expanded=true])) { --gap-reveal: 1; }
+@media (hover: hover) {
+  .take:has(.gapHandle:enabled:hover) { --gap-reveal: 1; }
+}
+@media (hover: none) {
+  .gapHandle .gapHint { display: none; }
+}
 #breakEditor{position:fixed;inset:auto;margin:0;width:min(260px,calc(100vw - 16px));padding:13px;background:#222624;color:#eef1ec;border:1px solid #49504b;border-radius:9px;box-shadow:0 6px 24px #0007}
 .breakTitle,#breakEditor label,.breakFoot{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .breakTitle strong{font:600 14px var(--sans)}.breakTitle button{border:0;padding:0 5px;font-size:18px}
@@ -390,35 +403,60 @@ body.compactTrack:has(.dock){--lane-height:40px}
   #lineTools{width:100%;border-top:1px solid #292e2a;padding-top:4px;justify-content:space-between}
   #lineTools button,.barVoice{height:35px;padding-inline:7px}.barVoice{max-width:25vw}
   .layout .paper{scroll-padding-top:95px}.paper .takebody{padding-inline-start:5px}
-  .gapHandle{min-height:25px}.paper .projectCommands .commands button{font-size:11px;padding-inline:5px}
+  .paper .projectCommands .commands button{font-size:11px;padding-inline:5px}
 }
 
 /* Focus the value being edited, even when the draggable hit area is wide. */
 .paper button.gapHandle:focus-visible{outline:0}
 .gapHandle:focus-visible .gapLabel{outline:2px solid #c1d8bf;outline-offset:2px}
 .gapHandle:focus-visible:after{border-color:#7c967d}
-.paper .take[data-active=true] .gapHandle:not(:disabled) .gapLabel{opacity:1}
-.paper .take[data-active=true] .gapHandle:not(:disabled):after{opacity:.55}
-.take[data-ready=false] .segmentlabel:before{content:"";display:inline-block;vertical-align:middle;width:4px;height:4px;border-radius:50%;margin-right:3px;background:#d6ac76}
 #lineTools button:focus-visible,.paperbar button:focus-visible,.barVoice:focus-within{outline:2px solid #bbd2bc;outline-offset:2px}
 @media(max-width:400px){#lineTools button,.barVoice{padding-inline:5px}#lineTools #insertBreak{margin-left:0}.barVoice{max-width:22vw}}
 
 /* One set of text metrics for the editable document, its tint and its playhead.
    Inline fragments tint only the occupied measure, including after wrapping. */
 .paper{
-  --script-face:"Helvetica Neue",Arial,"Shor Bangla",sans-serif;
+  --script-face:var(--studio-sans);
   --script-size:clamp(21px,1.68vw,28px);
   --script-leading:1.72;
-  --selection:#476858;
-  --ink-ready:#17251e;
-  --ink-current:#254b37;
-  --ink-focus:#2c5740;
+  --selection:var(--text-selection);
+  --ink-ready:color-mix(in srgb,var(--audio-surface) 60%,var(--studio-bg));
+  --ink-current:var(--control-active);
+  --ink-focus:color-mix(in srgb,var(--control-active) 86%,var(--ring));
 }
 .paper #linePanel,.paper #fullPanel{max-width:90ch}
 .paper .take{grid-template-columns:2.4rem minmax(0,1fr);padding-block-start:8px;gap:0 10px}
 .paper .takebody{position:relative;min-width:0;border:0;padding:0}
-.takebody:before{content:"";position:absolute;inset:5px auto 5px -9px;width:2px;border-radius:4px;background:#303a34}
-.take[data-active=true] .takebody:before{background:#a5c7ab}
+/* The marker follows the text grid row, including wraps, above the duration and gap controls. */
+.renderMark {
+  grid-area: 1 / 1; position: absolute; z-index: 3;
+  inset-block: 0; inset-inline-end: calc(100% - 2px); width: 19px;
+  display: grid; place-items: center; border-radius: 4px; cursor: help;
+}
+.renderMark::before {
+  content: ""; width: 3px; height: calc(100% - 10px); border-radius: 2px;
+  background: var(--control-line);
+}
+.take[data-render-state=ready] .renderMark::before { background: var(--audio-wave); }
+.take[data-render-state=rendering] .renderMark::before { background: var(--play-position); }
+.take[data-render-state=stale] .renderMark::before {
+  background: repeating-linear-gradient(to bottom,var(--play-position) 0 5px,transparent 5px 8px);
+}
+.renderTip {
+  position: absolute; inset-inline-start: 100%; top: 50%; transform: translateY(-50%);
+  padding: 5px 9px; width: max-content; max-width: min(15rem,65vw); border-radius: 6px;
+  background: var(--studio-text); color: var(--studio-bg); box-shadow: var(--control-shadow);
+  font: 550 12px/1.4 var(--studio-sans); visibility: hidden; pointer-events: none;
+}
+.renderMark:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.renderMark:focus-visible:not([data-dismissed]) .renderTip { visibility: visible; }
+@media (hover:hover) {
+  .renderMark:hover:not([data-dismissed]) .renderTip { visibility: visible; }
+}
+@media (hover:none) {
+  .renderMark { width: 24px; }
+  .renderMark:focus:not([data-dismissed]) .renderTip { visibility: visible; }
+}
 .paper .gutter{padding:6px 0 0;opacity:1}
 .paper .segmentlabel{display:inline-flex;align-items:center;justify-content:center;min-width:29px;height:23px;color:#a1afa5;font:10px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.03em}
 .paper .take[data-active=true] .segmentlabel{background:#26382c;color:#d0e1d1;border-radius:5px}
@@ -442,20 +480,20 @@ body.compactTrack:has(.dock){--lane-height:40px}
 .paper .words,.paper #source{
   position:relative;z-index:1;resize:none;field-sizing:fixed;min-height:0;height:100%;
   align-self:stretch;overflow:hidden;background:transparent;border:0;border-radius:0;
-  color:#e6eae5;caret-color:#f3f8ee;outline:0;
+  color:var(--studio-text);caret-color:var(--ring);outline:0;
 }
 .paper .words:focus-visible,.paper #source:focus-visible{outline:0}
 .paper .words::selection,.paper #source::selection{background:var(--selection);color:#fff}
 .paper .take .following .words{color:transparent}
 .paper .wordOverlay{z-index:2;color:#d1dfd2}
 .paper .wordOverlay .lit,.paper #scriptReader .lit{
-  background:#cbe3c7;color:#15241b;text-decoration:none;border-radius:.15em;
-  box-shadow:.08em 0 #cbe3c7,-.08em 0 #cbe3c7;
+  background:var(--action);color:var(--action-ink);text-decoration:none;border-radius:.15em;
+  box-shadow:.08em 0 var(--action),-.08em 0 var(--action);
 }
 .paper .sheet{padding:24px 0 18px}
 #draftPage{position:relative;display:grid;min-height:clamp(150px,24vh,250px);margin-inline:4px;padding-inline-start:13px;border-inline-start:2px solid #37483d}
 #draftPage:focus-within{border-color:#9fbea5}
-#draftPage:focus-within #draftInk{--wash:#203a2c}
+#draftPage:focus-within #draftInk{--wash:var(--control-active)}
 #draftInk,.paper #source{grid-area:1 / 1}
 .paper #source::placeholder{color:#7f8e83}
 .paper #scriptReader{padding:24px 6px 18px 21px;color:#a6b2aa}
@@ -465,7 +503,7 @@ body.compactTrack:has(.dock){--lane-height:40px}
   .paper{--script-size:20px;--script-leading:1.7}
   .paper .take{grid-template-columns:25px minmax(0,1fr);column-gap:8px}
   .paper .segmentlabel{min-width:22px;font-size:9px}
-  .takebody:before{inset-inline-start:-4px}
+  .renderMark { inset-inline-end: calc(100% - 6px); }
   .paper .sheet{padding-block:17px}
   #draftPage{padding-inline-start:7px}
   .paper #scriptReader{padding-inline-start:13px}

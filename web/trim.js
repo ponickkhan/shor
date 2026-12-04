@@ -55,7 +55,7 @@ const ClipTrim = (() => {
       handle.onclick=e=>{e.preventDefault();e.stopPropagation();};
       handle.ondblclick=e=>e.stopPropagation();
       handle.onpointerdown=e=>{
-        if(e.button!==0 || busy || dirty() || frames(row)<minimum)return;
+        if(!e.isPrimary || e.button!==0 || busy || dirty() || frames(row)<minimum)return;
         e.preventDefault();e.stopPropagation();button.draggable=false;
         const start=e.clientX,scale=arranger.scale,base=edge==="head"?head(row):tail(row);
         let cut=base;
@@ -65,15 +65,28 @@ const ClipTrim = (() => {
           const dx=(cut-base)*scale/rate;
           button.style.width=(length(row)*scale/rate-dx)+"px";
           if(edge==="head")button.style.marginLeft=dx+"px";
-          $("trimLength").textContent=((length(row)-cut+base)/rate).toFixed(2)+" s";
+          arranger.paintWave(arranger.nodes.get(row.id),edge==="head"?cut:head(row),edge==="tail"?cut:tail(row));
+          const duration=((length(row)-cut+base)/rate).toFixed(2);
+          $("trimLength").textContent=duration+" s";
+          const box=button.getBoundingClientRect();
+          const x=(edge==="head"?box.left:box.right)-$("ruler").getBoundingClientRect().left;
+          const name=edge==="head"?"Start":"End";
+          arranger.showHint(x,name+" trim "+(cut/rate).toFixed(2)+"s · Clip "+duration+"s");
         };
         const finish=(p,apply)=>{
           if(apply)move(p);
           handle.onpointermove=handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=null;
+          document.removeEventListener("keydown",cancelKey);
+          if(handle.hasPointerCapture(e.pointerId))handle.releasePointerCapture(e.pointerId);
+          arranger.hideHint();
           button.draggable=true;delete button.dataset.trimming;button.style.marginLeft="";
           if(apply)change(row,edge,cut);
           arranger.measure();sync(row);
         };
+        const cancelKey=key=>{
+          if(key.key==="Escape"){key.preventDefault();finish(null,false);}
+        };
+        document.addEventListener("keydown",cancelKey);
         handle.onpointermove=move;handle.onpointerup=p=>finish(p,true);
         handle.onpointercancel=handle.onlostpointercapture=p=>finish(p,false);
       };

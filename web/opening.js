@@ -11,10 +11,12 @@ window.shorOpening = (() => {
   const slowTimer = setTimeout(show, 250);
   const retryTimer = setTimeout(() => { retry.hidden = false; }, 8000);
   function gate(value) {
-    for (const el of document.querySelectorAll("main, footer, #title, #export")) el.inert = value;
+    for (const el of document.querySelectorAll("main, footer, #title, #export"))
+      el.inert = value || (document.body.classList.contains("studioVoices") && el.matches(".layout,.dock"));
   }
   function fail(message) {
     failed = true;
+    pending.dataset.failed="true";
     clearTimeout(slowTimer);clearTimeout(retryTimer);
     status.textContent = message;
     retry.hidden = false;

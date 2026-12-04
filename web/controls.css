@@ -1,16 +1,4 @@
 /* Shared control surfaces. The editor view determines which render command is shown. */
-:root {
-  --control-face:#262b29; --control-hover:#313935; --control-line:#454e48;
-  --control-ink:#edf1ed; --control-dim:#b5bfb7; --control-active:#354c40;
-  --action:#ddeedf; --action-ink:#182a1c; --ring:#92bba1;
-  --control-shadow:0 1px 2px #0002; --field-radius:8px;
-}
-:root[data-theme=light] {
-  --control-face:#fff; --control-hover:#f1f5f0; --control-line:#ced6cf;
-  --control-ink:#202923; --control-dim:#526259; --control-active:#e4efe7;
-  --action:#254735; --action-ink:#fff; --ring:#497c5d;
-  --control-shadow:0 1px 2px #2135270c;
-}
 .workNav,.navUtilities,.lineCommands,#scriptTools,.scriptVoice{display:flex;align-items:center}
 .workNav{margin:0 var(--margin);justify-content:space-between;gap:12px;border-bottom:1px solid var(--control-line)}
 .workNav .switch{border:0;background:transparent;padding:0;gap:20px}
@@ -46,7 +34,7 @@ html .workNav :is(#findLine,#productionToggle):hover{background:var(--control-ho
 .folioMeta #renderAll:after{content:" ↗";color:var(--ring)}
 .choice{position:relative;display:inline-flex;min-width:0;isolation:isolate}
 .choice>select{position:absolute!important;inset:0;z-index:-1;width:100%;height:100%;opacity:0;pointer-events:none}
-.choice .choiceTrigger,.paperbar #lineTools .choiceTrigger,.deck .playOptions .choiceTrigger,#mobilePlayback .playOptions .choiceTrigger {
+.choice .choiceTrigger,.paperbar #lineTools .choiceTrigger {
   display:inline-flex;align-items:center;justify-content:flex-start;gap:9px;min-width:0;height:38px;
   padding:0 12px;color:var(--control-ink);background:var(--control-face);border:1px solid var(--control-line);
   border-radius:var(--field-radius);box-shadow:var(--control-shadow);font:550 13px/1.35 var(--sans);white-space:nowrap
@@ -70,7 +58,19 @@ html .workNav :is(#findLine,#productionToggle):hover{background:var(--control-ho
 .choiceMenu button[aria-checked=true]:after{content:"";position:absolute;right:13px;top:15px;width:5px;height:9px;border:solid var(--ring);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
 .choice .choiceMenu button:is(:hover,:focus-visible),#lineTools .choiceMenu button:is(:hover,:focus-visible),#clipDesk #mobilePlayback .choiceMenu button:is(:hover,:focus-visible){outline:none;background:var(--control-hover);color:var(--control-ink)}
 .choice .choiceMenu button:focus-visible{box-shadow:inset 0 0 0 1px var(--ring)}
-.deck .playOptions .choiceTrigger{height:32px;padding-inline:9px;font-variant-numeric:tabular-nums}
+/* A quiet rate readout with a stable target for every speed. */
+:is(.deck,#mobilePlayback) #speedButton {
+  justify-content: center; width: 48px; min-height: 34px; padding: 0 4px;
+  background: transparent; border: 0; box-shadow: none; border-radius: 6px;
+  color: var(--studio-muted); font: 500 13px/1 var(--studio-sans); font-variant-numeric: tabular-nums;
+}
+#speedButton::after { content: none; }
+:is(.deck,#mobilePlayback) #speedButton:is(:hover:enabled,[aria-expanded=true],:focus-visible) {
+  background: var(--control-hover); color: var(--studio-text);
+}
+#speedButton:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#speedMenu { min-width: 88px; }
+@media (pointer:coarse) { :is(.deck,#mobilePlayback) #speedButton { min-height: 44px; } }
 #clipDesk .mixNumber,#trimPanel input,#breakEditor input,.jumpbar #jump,#lineFinder .findcue,.utility textarea{
   color:var(--control-ink);background:var(--control-face);border:1px solid var(--control-line);
   border-radius:var(--field-radius);box-shadow:var(--control-shadow)
@@ -120,7 +120,6 @@ body :where(button,input,select):focus-visible,.paperbar #lineTools button:focus
   .paper .paperbar{padding-block:10px}
   .workNav .switch{gap:15px}.workNav .switch button{font-size:12px}
   .navUtilities{gap:1px}.scriptVoice{gap:7px}#scriptTools,#lineTools{gap:8px}
-  #lineTools #toolbarLine{display:none}
   .lineCommands{gap:6px}
   .paperbar #lineTools #insertBreak{width:38px;padding:0}
   #insertBreak>span{display:none}
@@ -170,6 +169,8 @@ body :where(button,input,select):focus-visible,.paperbar #lineTools button:focus
   .deck .playCluster{gap:4px}
   .deck .scopeActions{padding-inline-start:4px}
   .deck .scopeActions button{width:34px;height:36px}
+  .scopeActions button::after{inset-inline:auto 0;max-width:130px}
+  .deck .scopeCaption #scopeHint{white-space:normal;overflow-wrap:anywhere}
   .deck .playReadout .times{min-width:0}
   .scopeCaption{flex-wrap:wrap;row-gap:0}
   .deck .scrubShelf{grid-area:scrub;display:flex;align-items:center;gap:12px;min-width:0}
@@ -190,3 +191,123 @@ body :where(button,input,select):focus-visible,.paperbar #lineTools button:focus
 .refTimes input{display:block;width:6em;border:1px solid var(--control-line);border-radius:6px;padding:6px;background:var(--control-face);color:var(--control-ink)}
 .utility #refText{font:16px/1.6 var(--sans);resize:vertical}
 #refStatus{color:var(--control-dim)}
+
+/* Project context and line navigation. */
+.folio .projectPath,
+.projectPath span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.folio .projectPath {
+  margin-block-end: 7px;
+  color: var(--studio-muted);
+  font: 12px/1.4 var(--studio-sans);
+}
+.projectPath a {
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.projectPath a:hover { color: var(--studio-text); text-decoration: underline; }
+.folio .docTitle h1 { margin: 0; }
+.folio .docTitle #title {
+  font: 650 clamp(25px, 2.65vw, 38px)/1.22 var(--studio-sans);
+  letter-spacing: -.042em;
+}
+#findLine #toolbarLine { display: inline; padding: 0; color: inherit; font: inherit; }
+@media (max-width:720px) {
+  .folio .projectPath { font-size: 11px; }
+  .paperbar #lineTools .voiceChoice { min-width: 110px; }
+}
+@media (max-width:440px) {
+  .paperbar #lineTools .lineCommands { margin-inline-start: auto; }
+}
+
+/* A single emphasis color ties voice, selection and playback together. */
+.voiceCopy { min-width: 0; display: grid; line-height: 1.25; }
+.voiceCopy small {
+  color: var(--control-dim);
+  font-size: 10px;
+  font-weight: 450;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.voiceCopy small:empty { display: none; }
+.choice.voiceChoice .voiceSig {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background:
+    linear-gradient(currentColor,currentColor) 5px center/2px 6px no-repeat,
+    linear-gradient(currentColor,currentColor) 9px center/2px 12px no-repeat,
+    linear-gradient(currentColor,currentColor) 13px center/2px 8px no-repeat,
+    linear-gradient(currentColor,currentColor) 17px center/2px 4px no-repeat,
+    var(--control-active);
+}
+.paperbar .voiceChoice .choiceTrigger { min-height: 41px; }
+
+.dock .deck { background: var(--studio-bg); }
+.dock .transport #toggle {
+  background: var(--action);
+  color: var(--action-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--action-ink) 16%, transparent);
+}
+.dock .transport #toggle:hover:enabled {
+  background: color-mix(in srgb, var(--action) 90%, var(--action-ink));
+  color: var(--action-ink);
+}
+.dock .timeline .rail {
+  background: linear-gradient(90deg,var(--play-position) var(--played,0%),var(--control-line) var(--played,0%)) center/100% 3px no-repeat;
+}
+.dock .timeline #playhead { width: 9px; height: 9px; background: var(--play-position); }
+.rail:has(#seek:focus-visible) #playhead { outline: 2px solid var(--ring); outline-offset: 3px; }
+@media (forced-colors: active) {
+  .rail:has(#seek:focus-visible) #playhead { outline-color: Highlight; }
+}
+.deck .zoomTools {
+  gap: 2px;
+  padding: 2px 3px;
+  border: 1px solid var(--studio-rule);
+  border-radius: var(--field-radius);
+}
+.deck .zoomTools button { min-height: 28px; }
+
+/* Keep touch targets full-height while the visible rail stays fine. */
+#clipDesk .mixFader input::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(90deg,var(--ring) var(--amount),var(--studio-rule) var(--amount));
+}
+#clipDesk .mixFader input::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 2px solid var(--ring);
+  background: var(--control-face);
+}
+#clipDesk .mixFader input::-moz-range-track { height: 4px; background: var(--studio-rule); }
+#clipDesk .mixFader input::-moz-range-progress { height: 4px; background: var(--ring); }
+#clipDesk .mixFader input::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ring);
+  background: var(--control-face);
+}
+@media (max-width: 720px) {
+  .voiceCopy small { display: none; }
+  .deck .zoomTools { gap: 0; padding: 1px 2px; }
+  .deck .zoomTools button { min-height: 26px; }
+}
+.voiceCopy { text-align: start; }
+.deck .scopeCaption #locate {
+  border: 0;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: none;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.deck .scopeCaption #locate:hover { background: var(--control-hover); text-decoration: underline; }

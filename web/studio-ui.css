@@ -1,0 +1,106 @@
+@font-face {
+  font-family: "Shor Bangla";
+  src: url("NotoSansBengali-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+/* Instrument Sans 5.3.0 (Fontsource), Latin variable subset. See InstrumentSans-LICENSE.txt. */
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("InstrumentSans-Latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --studio-sans: "Instrument Sans", "Shor Bangla", system-ui, sans-serif;
+  --studio-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --studio-header: 56px;
+  --studio-gutter: clamp(18px, 3.2vw, 48px);
+  --field-radius: 8px;
+  --line-selection: var(--ring);
+  --studio-wash: linear-gradient(112deg, color-mix(in srgb, var(--ring) 6%, transparent), transparent 55%);
+  --studio-bg: #191a1e;
+  --studio-panel: #202226;
+  --studio-rule: #383a41;
+  --studio-text: #f0f0f2;
+  --studio-muted: #acadb5;
+  --control-face: #292b31;
+  --control-hover: #33363d;
+  --control-line: #4b4e57;
+  --control-active: #273952;
+  --action: #ececf0;
+  --action-ink: #23242b;
+  --ring: #93b8ff;
+  --audio-wave: #92a6c1;
+  --audio-surface: #252a32;
+  --play-position: #36dd78;
+  --play-ink: #122019;
+  --recording: #ff927d;
+  --text-selection: #324876;
+  --control-shadow: 0 1px 2px #0003;
+  --popover-shadow: 0 8px 28px #0004, 0 2px 6px #0003;
+  --control-ink: var(--studio-text);
+  --control-dim: var(--studio-muted);
+}
+
+:root[data-theme=light] {
+  --studio-bg: #f7f7f7;
+  --studio-panel: #efeff0;
+  --studio-rule: #dddddf;
+  --studio-text: #222428;
+  --studio-muted: #66686c;
+  --control-face: #fff;
+  --control-hover: #e9eaed;
+  --control-line: #c6c7cc;
+  --control-active: #dce8fc;
+  --action: #24262c;
+  --action-ink: #fff;
+  --ring: #386bc3;
+  --audio-wave: #67788d;
+  --audio-surface: #eaedf2;
+  --play-position: #078746;
+  --play-ink: #fff;
+  --recording: #b54032;
+  --text-selection: #344f84;
+  --control-shadow: 0 1px 2px #202b2110;
+  --popover-shadow: 0 8px 28px #25342916, 0 2px 6px #2534290d;
+}
+
+/* Lucide 0.468.0 drawings are inlined so the file-mode editor also has icons. */
+.studioGlyph {
+  width: 17px; height: 17px; flex: none; display: inline-block; vertical-align: middle;
+  fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+}
+@media (prefers-reduced-motion:no-preference) {
+  :where(#studioNav a,.mastActions button,.railActions button,.project-row,.row,.actions button,.lineCommands button) {
+    transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+  }
+}
+@media (max-width:720px) {
+  :root { --studio-header: 46px; }
+}
+
+.roomGlyph { display:inline-block; flex:none; width:17px; height:17px; fill:currentColor; stroke:none; vertical-align:middle; }
+:root { --library-column:clamp(245px,22vw,330px); --library-inset:clamp(18px,2vw,30px); }
+@media(prefers-reduced-motion:no-preference) {
+  @view-transition { navigation:auto; }
+  ::view-transition-group(root) { animation:none; }
+  ::view-transition-old(root) { animation: studio-depart 120ms ease-out both; }
+  ::view-transition-new(root) { animation: studio-arrive 150ms ease-out both; mix-blend-mode: normal; }
+  @keyframes studio-depart { to { opacity: 0; } }
+  @keyframes studio-arrive { from { opacity: 0; } to { opacity: 1; } }
+  #studioNav { view-transition-name: studio-navigation; }
+  ::view-transition-old(studio-navigation) { display: none; }
+  ::view-transition-new(studio-navigation) { animation: none; }
+}
+
+/* Phosphor artwork has its own optical weights. Keep stroke-based legacy rules off its paths. */
+svg[data-icon] path { fill: currentColor; stroke: none; }
+:root {
+  --library-column: clamp(218px, 18vw, 266px);
+  --library-inset: clamp(14px, 1.5vw, 22px);
+  --room-title: 620 clamp(26px, 3vw, 40px)/1.12 var(--studio-sans);
+  --surface-edge: color-mix(in srgb, var(--studio-text) 13%, var(--control-face));
+  --room-radius: 14px;
+}

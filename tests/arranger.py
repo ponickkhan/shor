@@ -46,7 +46,7 @@ def main():
             page = browser.new_page(viewport={"width":1280,"height":800},device_scale_factor=2)
             errors=[]
             page.on("pageerror",lambda exc:errors.append(str(exc)))
-            page.goto(url)
+            page.goto(url.rstrip("/")+"/editor.html")
             page.select_option("#voice","bn-steady")
             page.fill("#source","আজ আমরা শুরু করি।\nআবার শুনি।\nএবার শেষ করি।")
             page.click("#generate")
@@ -56,10 +56,20 @@ def main():
             baseline=audio(page)
             joins=page.locator(".timelineJoin")
             expect(joins).to_have_count(2)
+            marker = "el => getComputedStyle(el, '::before').opacity"
+            assert joins.first.evaluate(marker) == "0"
+            joins.first.hover()
+            assert joins.first.evaluate(marker) == "1" and joins.nth(1).evaluate(marker) == "0"
             joins.first.click()
+            expect(joins.first).to_have_attribute("aria-expanded", "true")
             page.get_by_role("button",name="None",exact=True).click()
             assert len(baseline)-len(audio(page))==3308
             assert joins.first.bounding_box()["width"]==0
+            # A zero-duration join still has a pointer target at the top of the clip seam.
+            seam = joins.first.bounding_box()
+            page.mouse.click(seam["x"] - 3, seam["y"] + 6)
+            expect(page.locator("#breakEditor")).to_be_visible()
+            page.keyboard.press("Escape")
             joins.first.focus();joins.first.press("Enter")
             page.locator('#breakPresets button[value="300"]').click()
             assert len(audio(page))-len(baseline)==6615-3308
@@ -77,6 +87,23 @@ def main():
             page.wait_for_function("project.rows.every(r=>r.peaks instanceof Int8Array) && "+await_path)
             assert page.locator(".clipWave").first.evaluate(
                 "el=>Math.abs(el.viewBox.baseVal.width-el.getBoundingClientRect().width*devicePixelRatio)<=1")
+            # The audio clock can change the editing target without rewinding the mix.
+            page.click("#followScript")
+            page.click("#playAll")
+            page.wait_for_function("playingFull && !document.querySelector('audio').paused")
+            page.evaluate("document.querySelector('audio').currentTime=arranger.spans[1].start+.15")
+            page.wait_for_function("audibleLine===project.rows[1].id")
+            expect(page.locator("#toolbarLine")).to_have_text("Line 01 / 3")
+            page.click("#followScript")
+            expect(page.locator("#toolbarLine")).to_have_text("Line 02 / 3")
+            expect(page.locator("#clipIndex")).to_have_text("Line 02")
+            assert page.evaluate("document.querySelector('audio').currentTime>=arranger.spans[1].start+.14")
+            page.locator(".words").first.click()
+            assert page.locator("audio").evaluate("a=>a.paused")
+            expect(page.locator(".words").first).to_be_focused()
+            expect(page.locator("#clipIndex")).to_have_text("Line 01")
+            page.wait_for_function("document.querySelector('#takeWave path').hasAttribute('d')")
+            expect(page.locator("#clipExcerpt")).to_have_text(page.locator(".words").first.input_value())
             first_path=page.evaluate(await_path)
             page.click("#zoomIn")
             page.wait_for_function("old=>document.querySelector('.clipWave path').getAttribute('d')!==old",arg=first_path)
@@ -84,7 +111,7 @@ def main():
             assert audio(page)==initial
             first_clip=page.locator(".slice").first
             first_clip.click()
-            page.click("#trimOpen")
+            page.locator("#lineActions summary").click();page.click("#trimOpen")
             page.locator("#trimHead").fill("100")
             page.locator("#trimHead").press("Tab")
             page.locator("#trimTail").fill("150")
@@ -100,14 +127,32 @@ def main():
             page.click("#toggle")
             page.reload()
             first_clip.click()
-            page.click("#trimOpen")
+            page.locator("#lineActions summary").click();page.click("#trimOpen")
             expect(page.locator("#trimHead")).to_have_value("100")
             page.click("#trimReset");page.click("#trimDone")
             assert audio(page)==initial
             # Drag the edge itself, independently of the numeric controls.
             grip=first_clip.locator(".trimHandle.tail").bounding_box()
             x=grip["x"]+grip["width"]/2;y=grip["y"]+grip["height"]/2
+            hint=page.locator("#timelineHint")
+            ruler=page.locator("#ruler")
+            before_hover=page.evaluate("[arranger.position,activeLine]")
+            bounds=ruler.bounding_box()
+            hover_x=math.ceil(bounds["x"])+32
+            page.mouse.move(hover_x,math.ceil(bounds["y"])+8)
+            # The ruler can start on a fractional CSS pixel; the mouse lands on a whole pixel.
+            centiseconds=math.floor((hover_x-bounds["x"])*100/64)
+            expect(hint).to_have_text(f"0:00.{centiseconds:02d}")
+            assert page.evaluate("[arranger.position,activeLine]")==before_hover
+            page.mouse.move(x,y)
+            expect(hint).to_be_hidden()
+            page.mouse.down();page.mouse.move(x-16,y,steps=5)
+            expect(hint).to_contain_text("End trim 0.25s · Clip ")
+            page.keyboard.press("Escape");page.mouse.up()
+            expect(hint).to_be_hidden()
+            assert audio(page)==initial
             page.mouse.move(x,y);page.mouse.down();page.mouse.move(x-16,y,steps=5);page.mouse.up()
+            expect(hint).to_be_hidden()
             trimmed=audio(page)
             assert len(trimmed)<len(initial)
             page.click("#undoMix");assert audio(page)==initial
@@ -162,36 +207,51 @@ def main():
             page.wait_for_function("!document.querySelector('audio').paused")
             page.click("#toggle")
             expect(page.locator("#readAlong [aria-current=true]")).to_have_count(1)
-            page.click("#splitClip")
+            page.locator("#lineActions summary").click();page.click("#splitClip")
             expect(page.locator(".slice")).to_have_count(4)
             assert audio(page)==initial
             page.click("#undoMix");expect(page.locator(".slice")).to_have_count(3)
             assert audio(page)==initial
             page.locator(".slice").nth(1).click()
-            page.click("#moveLeft")
+            page.locator("#lineActions summary").click();page.click("#moveLeft")
             assert page.locator(".words").first.input_value()=="আবার শুনি।"
             page.locator(".slice").first.drag_to(page.locator(".slice").nth(1))
             assert audio(page)==initial
             page.locator(".slice").first.click()
             gaps=page.locator(".gapHandle:visible")
             expect(gaps).to_have_count(2)
+            expect(page.locator(".take .lineDuration")).to_have_count(0)
             expect(page.locator(".take button:not(.gapHandle)")).to_have_count(0)
+            expect(gaps.first).to_have_css("opacity", "0")
+            gaps.first.hover()
+            expect(gaps.first).to_have_css("opacity", "1")
+            expect(gaps.first.locator(".gapHint")).to_have_text("Drag to insert gap")
+            expect(gaps.nth(1)).to_have_css("opacity", "0")
+            page.locator(".words").first.hover()
+            expect(gaps.first).to_have_css("opacity", "0")
+            page.locator(".words").first.focus()
+            page.keyboard.press("Tab")
+            expect(gaps.first).to_be_focused()
+            expect(gaps.first).to_have_css("opacity", "1")
             page.locator("#insertBreak").drag_to(gaps.nth(1))
-            expect(gaps.nth(1)).to_have_text("0.5 s gap")
-            expect(gaps.first).to_have_text("0.15 s gap")
+            expect(gaps.nth(1).locator(".gapLabel")).to_have_text("0.5s gap")
+            page.locator(".words").nth(1).click()
+            expect(gaps.nth(1)).to_have_css("opacity", "1")
+            expect(gaps.nth(1).locator(".gapHint")).to_be_hidden()
+            expect(gaps.first.locator(".gapLabel")).to_have_text("+ Insert gap")
             page.click("#undoMix");assert audio(page)==initial
             # Drag a boundary directly; the edit commits once at pointer release.
             b=gaps.first.bounding_box();x=b["x"]+b["width"]/2;y=b["y"]+b["height"]/2
             page.mouse.move(x,y);page.mouse.down();page.mouse.move(x,y+28,steps=4);page.mouse.up()
-            expect(gaps.first).to_have_text("0.85 s gap")
+            expect(gaps.first.locator(".gapLabel")).to_have_text("0.85s gap")
             assert len(audio(page))-len(initial)==18743-3308
             page.click("#undoMix");assert audio(page)==initial
-            page.click("#insertBreak");expect(gaps.first).to_have_text("0.5 s gap")
+            page.click("#insertBreak");expect(gaps.first.locator(".gapLabel")).to_have_text("0.5s gap")
             gaps.first.focus();gaps.first.press("Enter")
             expect(page.locator("#clipGap")).to_have_value("0.5")
             page.locator("#clipGap").fill("2.5");page.locator("#clipGap").press("Enter")
             assert audio(page)==initial[:original_frames]+array.array("h",[0])*55125+initial[original_frames+3308:]
-            page.click("#undoMix");expect(gaps.first).to_have_text("0.5 s gap")
+            page.click("#undoMix");expect(gaps.first.locator(".gapLabel")).to_have_text("0.5s gap")
             assert len(audio(page))-len(initial)==round(22050*.5)-round(22050*.15)
             page.locator("#clipGain").fill("-6")
             assert abs(max(audio(page)[:10000])-max(initial[:10000])*(10**(-6/20)))<=1
@@ -254,7 +314,7 @@ def main():
             page.click("#toggle")
             page.locator("#readAlong button").nth(1).click()
             page.wait_for_function("!document.querySelector('audio').paused")
-            page.click("#toggle");page.click("#splitClip")
+            page.click("#toggle");page.locator("#lineActions summary").click();page.click("#splitClip")
             expect(page.locator(".slice")).to_have_count(4)
             assert audio(page)==whole
             page.click("#undoMix")
@@ -262,7 +322,7 @@ def main():
             assert audio(page)==whole
             page.reload()
             page.locator(".slice").first.click()
-            expect(page.locator("#clipGain")).to_have_value("-6");expect(page.locator(".gapHandle").first).to_have_text("0.5 s gap")
+            expect(page.locator("#clipGain")).to_have_value("-6");expect(page.locator(".gapLabel").first).to_have_text("0.5s gap")
             expect(page.locator("#fadeIn")).to_have_value("330")
             expect(page.locator("#fadeOut")).to_have_value("710")
             assert audio(page)==whole
@@ -287,6 +347,8 @@ def main():
             expect(page.locator("#now")).to_have_text("Full script")
             page.wait_for_function("audibleLine===project.rows[1].id",timeout=15000)
             expect(full).to_be_visible()
+            expect(page.locator("#toolbarLine")).to_have_text("Line 02 / 3")
+            expect(page.locator(".take[data-active=true] .words")).to_have_value(page.locator(".words").nth(1).input_value())
             loop.click()
             page.wait_for_function("document.querySelector('audio').loop")
             loop.click()
@@ -311,13 +373,14 @@ def main():
             expect(page.locator("#speed")).to_be_visible()
             page.select_option("#speed","1.25")
             assert page.locator("audio").evaluate("a=>a.playbackRate")==1.25
-            page.click("#trimOpen");expect(page.locator("#trimPanel")).to_be_visible()
+            page.locator("#lineActions summary").click();page.click("#trimOpen");expect(page.locator("#trimPanel")).to_be_visible()
             page.click("#trimDone")
             expect(page.locator("#clipDesk")).to_be_visible()
-            page.click("#closeTools")
+            page.click("#showScript")
             expect(page.locator("#clipDesk")).to_be_hidden()
             trigger.click();page.keyboard.press("Escape")
-            expect(page.locator("#clipDesk")).to_be_hidden()
+            expect(page.locator("#clipDesk")).to_be_visible()
+            assert page.locator("#clipDesk").get_attribute("popover") is None
             page.set_viewport_size({"width":1080,"height":720})
             expect(page.locator("#clipDesk")).to_be_visible()
             if page.locator("audio").evaluate("a=>!a.paused"):page.click("#toggle")
@@ -327,8 +390,8 @@ def main():
             page.locator("#seek").fill("120")
             assert page.locator("#elapsed").inner_text()==page.evaluate(
                 "Math.floor(arranger.position/60)+':'+String(Math.floor(arranger.position%60)).padStart(2,'0')")
-            page.click("#closeTools");expect(page.locator("#clipDesk")).to_be_hidden()
-            trigger.click();expect(page.locator("#clipDesk")).to_be_visible()
+            expect(trigger).to_be_hidden()
+            expect(page.locator("#clipDesk")).to_be_visible()
             page.click("#fullView")
             if page.locator("#editSource").is_visible():page.click("#editSource")
             page.select_option("#voice","tone")
@@ -345,7 +408,7 @@ def main():
             expect(page.locator("#cueList button:visible")).to_have_count(1)
             page.locator("#cueSearch").press("Enter")
             expect(page.locator("#lineFinder")).to_be_hidden()
-            expect(page.locator("#lineExcerpt")).to_contain_text("লাইন 3 ")
+            expect(page.locator("#clipIndex")).to_have_text("Line 03")
             expect(page.locator(".take[data-active=true] .words")).to_be_focused()
             # Direct entry uses the same automation as the sliders and survives export.
             page.locator("#fadeInValue").fill("0.42");page.locator("#fadeInValue").press("Enter")
@@ -354,11 +417,15 @@ def main():
             expect(page.locator("#clipGain")).to_have_value("-4")
             expect(page.locator(".take[data-active=true] .words")).to_have_value("লাইন 3 আবার শুনি।")
             unmuted=audio(page)
+            page.click("#mutePlayback")
+            expect(page.locator("#mutePlayback")).to_have_attribute("aria-pressed","true")
+            assert player.evaluate("a=>a.muted") and audio(page)==unmuted
+            page.click("#mutePlayback")
             page.click("#muteLine")
-            page.click("#auditionLine")
-            expect(page.locator("#auditionLine")).to_have_text("Pause")
+            page.click("#lineListen")
+            expect(page.locator("#lineListen")).to_have_accessible_name("Pause selected line")
             assert not any(playing_pcm(page))
-            page.click("#auditionLine")
+            page.click("#lineListen")
             bounds=page.evaluate("arranger.spans.slice(2,3).map(s=>[Math.round(s.start*22050),ClipTrim.frames(s.row)])[0]")
             start,length=bounds;muted=audio(page)
             assert unmuted[start:start+length]!=muted[start:start+length]
@@ -371,6 +438,23 @@ def main():
             page.click("#renderClip");expect(page.locator("#playAll")).to_be_enabled()
             assert not errors,errors
             print("PASS word seek, split/undo with exact PCM, drag ordering, per-line fades and volume, identical preview/export PCM, line mute, exact fields, voice override, search, pause, reload, loop, zoom and mobile layout")
+            phone = browser.new_page(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
+            phone.goto(url.rstrip("/")+"/editor.html")
+            phone.select_option("#voice","tone")
+            phone.fill("#source","এক। দুই। তিন।")
+            phone.click("#generate")
+            expect(phone.locator("#playAll")).to_be_enabled()
+            for target in [phone.locator(".gapHandle").first, phone.locator(".timelineJoin").nth(1)]:
+                assert phone.evaluate("matchMedia('(hover:none)').matches")
+                assert phone.locator(".timelineJoin").first.evaluate(marker) == "0"
+                expect(phone.locator(".gapHandle").nth(1)).to_have_css("opacity","0")
+                target.tap()
+                expect(phone.locator("#breakEditor")).to_be_visible()
+                expect(target).to_have_attribute("aria-expanded","true")
+                phone.locator('#breakPresets button[value="500"]').tap()
+                expect(target).to_have_attribute("aria-expanded","false")
+            assert phone.locator(".timelineJoin").nth(1).evaluate(marker) == "0"
+            expect(phone.locator(".gapHandle").nth(1)).to_have_css("opacity","1")
             browser.close()
     finally:
         server.terminate();server.wait(timeout=10)

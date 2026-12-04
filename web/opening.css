@@ -1,3 +1,13 @@
 .projectTitle #opening{font-size:11px;color:var(--silver)}
 #retryOpening{padding:1px 5px;margin-left:3px;font-size:inherit;color:var(--white);border-color:var(--steel)}
 @media(max-width:720px){.projectTitle #opening{display:block;font-size:10px}}
+
+body:has(#opening:not([hidden]):not([data-failed])) .docTitle h1 { position: relative; }
+body:has(#opening:not([hidden]):not([data-failed])) .episodeTitle::after {
+  content: ""; position: absolute; inset-inline-start: 0; bottom: -2px;
+  width: 28%; height: 2px; border-radius: 2px; background: var(--accent,var(--action));
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has(#opening:not([hidden]):not([data-failed])) .episodeTitle::after { animation: restoring 1.4s ease-in-out infinite alternate; }
+  @keyframes restoring { to { transform: translateX(220%); } }
+}

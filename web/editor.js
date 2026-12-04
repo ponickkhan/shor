@@ -1,11 +1,13 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const sample = "জানালার পাশে ফোনটা রাখুন।\nAI reel বানাতে আজ শুধু সকালের আলো ব্যবহার করব।\nএকই দৃশ্য দুবার তুলুন, তারপর timeline-এ দুটো shot পাশাপাশি দেখুন।";
+const sample = "ভোরের নদীতে সবার আগে শোনা যায় দাঁড়ের শব্দ।\nকাছে একটা নৌকা, একটু দূরে মানুষের কথা।\nআমরা কিছুক্ষণ চুপ করে শুনলাম।";
 const demo = {id:"tone", name:"Demo tone", detail:"non-speech"};
 let voices = [demo], db, rev = 0, busy = false, conflict = false, selected = "", previewURL = "", previewVersion = 0;
-const key = "current";
+const requestedProject=new URL(location.href).searchParams.get("project");
+const key=requestedProject ?? ProjectStore.last();
 let activeLine = "", playingFull = false, renderingLine = "", loopLine = "";
 let lineStarts = [], timeline = [], audibleLine = "";
+let freshTake=null, batchProgress=null;
 const outdated=new Set();
 const cues=cueNavigator($("cueList"),$("cueSearch"),$("noCues"),openFoundLine);
 function openFoundLine(id) {
@@ -19,7 +21,7 @@ $("title").onchange=()=>{
   if(title!==(project.title || "Untitled narration"))editHistory.record("project title");
   project.title=title;
   $("followScript").setAttribute("aria-pressed",String(project.followScript!==false));
-  $("title").value=project.title;save();
+  $("title").value=project.title;update();save();
 };
 function voiceName(id) {
   if(id==="bn-personal-episode") return "Episode 6";
@@ -41,6 +43,7 @@ async function checkTakes(){
       return;
     }
     for(const index of review.outdated) if(rows[index]) outdated.add(rows[index].id);
+    arranger.scheduleMeasure();
     update();
   } catch { /* The original server can still play its saved WAVs. */ }
 }
@@ -49,7 +52,7 @@ $("refreshTakes").onclick=()=>{
   return renderTakes(project.rows.filter(r=>outdated.has(r.id)));
 };
 $("lineFinder").addEventListener("toggle",event=>{
-  if(event.newState==="open")showPosition();else cues.clearPlayback();
+  if(event.newState==="open")showPosition();else {cues.clearPlayback();cues.showPending(false);}
 });
 $("jumpForm").onsubmit=e=>{
   e.preventDefault();
@@ -59,12 +62,10 @@ $("jumpForm").onsubmit=e=>{
 document.addEventListener("keydown",event=>{
   if (!$("voiceWorkspace").hidden) return;
   if((event.metaKey || event.ctrlKey) && event.key.toLowerCase()==="k"){
-    event.preventDefault();$("lineFinder").showPopover();$("cueSearch").focus();$("cueSearch").select();
+    event.preventDefault();speechWorkspace.showScript();$("lineFinder").showPopover();$("cueSearch").focus();$("cueSearch").select();
   }
 });
 function setActive(id) {
-  const old = document.getElementById("line-"+activeLine);
-  if(old) delete old.dataset.active;
   if(activeLine!==id){
     arranger.offset=0;
     if($("player").paused){
@@ -76,6 +77,12 @@ function setActive(id) {
       }
     }
   }
+  selectLine(id);
+}
+// Following the audio clock changes the editing target without seeking the player.
+function selectLine(id) {
+  const old = document.getElementById("line-"+activeLine);
+  if(old) delete old.dataset.active;
   activeLine=id;cues.mark(id);arranger.select(id);
   const card=document.getElementById("line-"+id);
   if(card) card.dataset.active="true";
@@ -132,14 +139,6 @@ function say(message="", error=false) {
   $("notice").textContent = message;
   $("notice").className = error ? "error" : "";
 }
-function connect() {
-  return new Promise((resolve,reject) => {
-    const req = indexedDB.open("shor-studio-v1", 1);
-    req.onupgradeneeded = () => req.result.createObjectStore("projects");
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
 function read() {
   return new Promise((resolve,reject) => {
     const req = db.transaction("projects").objectStore("projects").get(key);
@@ -161,7 +160,7 @@ function save() {
       if ((current.result?.rev || 0) !== rev) {
         conflict = true;
         tx.abort();
-      } else store.put({rev:rev+1, project:snapshot},key);
+      } else ProjectStore.write(store,key,snapshot,rev+1);
     };
     tx.oncomplete = () => {rev++; $("saved").textContent = "Saved on this device"; resolve();};
     tx.onabort = tx.onerror = () => {
@@ -184,7 +183,12 @@ function addOptions(select, value) {
 function available(id) { return voices.some(v => v.id === id); }
 const personalVoice = id => id==="bn-personal" || id==="bn-personal-episode";
 const ready = r => Boolean(r.clip || r.remote);
+const staleAudioLabel = "Audio out of date · Regenerate line";
+const needsRegeneration = row => Boolean(row.needsRegeneration || outdated.has(row.id));
 function invalidate(r) {
+  delete r.takeId;
+  if (ready(r)) r.needsRegeneration = true;
+  if(r.clip===freshTake)freshTake=null;
   if(selected===r.id || playingFull) clearPreview();
   delete r.trim;delete r.peaks;delete r.wordTimes;arranger.failed.delete(r);
   outdated.delete(r.id);r.clip=null; delete r.frames; delete r.remote; delete project.download;
@@ -217,7 +221,8 @@ function clearPreview() {
   $("duration").textContent = "0:00"; 
 }
 async function listen(r,offset=0,sequence=false,repeat=false) {
-  setActive(r.id); clearPreview(); continuation=sequence;const version = previewVersion;
+  if(!sequence)setActive(r.id);
+  clearPreview(); continuation=sequence;const version = previewVersion;
   if(repeat){
     loopLine=r.id;
     $("now").textContent="Looping line "+String(project.rows.indexOf(r)+1).padStart(2,"0");
@@ -235,7 +240,7 @@ async function listen(r,offset=0,sequence=false,repeat=false) {
     if(!repeat) $("now").textContent = "Line "+String(i).padStart(2,"0")+(sequence?" onwards":" preview");
     $("monitorVoice").textContent=voiceName(r.voice)+(outdated.has(r.id)?" · earlier take":"");
     await $("player").play();
-  } catch (e) {if (version===previewVersion) {clearPreview();say("Preview unavailable. "+e.message,true);}}
+  } catch (e) {if (version===previewVersion && e.name!=="AbortError") {clearPreview();say("Preview unavailable. "+e.message,true);}}
 }
 function update(changedRow) {
   editHistory.sync();
@@ -250,8 +255,12 @@ function update(changedRow) {
   $("jump").max=String(n);
   $("lineView").disabled=busy && dirty();
   $("scriptInfo").textContent=dirty()?"Source edits waiting to be split":"Split on sentences and new lines";
-  $("ready").textContent=done+" of "+n+" takes ready";
-  $("progress").style.width=(n?100*done/n:0)+"%";
+  projectRail.status(n,done);
+  $("pendingNumber").textContent=String(pending.length);
+  const pendingAction="Render pending "+(pending.length===1?"line":"lines")+" ("+pending.length+")";
+  $("renderAll").dataset.studioTip=pendingAction;
+  $("renderAll").setAttribute("aria-label",pendingAction);
+  $("projectVoiceName").textContent=voiceName(project.voice);
   $("renderAll").hidden=!pending.length || dirty();
   $("renderAll").disabled=busy || dirty() || !pending.length || pending.some(r=>!valid(r)||!available(r.voice));
   $("generate").disabled=busy || !project.draft.trim() || !available(project.voice);
@@ -263,21 +272,43 @@ function update(changedRow) {
   $("playAll").title=hint;
   refreshTransport();refreshClock();arranger.select(activeLine);
   if(changedRow)arranger.scheduleMeasure();
+  showVoiceIdentity($("voiceButton").querySelector(".voiceSig"), project.voice);
   $("voiceName").textContent=voiceName(project.voice);
+  $("voiceDetail").textContent=voices.find(voice=>voice.id===project.voice)?.detail || "";
   $("voice").title=$("voice").selectedOptions[0]?.text || "Narration voice";
   $("engineNote").textContent=!available(project.voice)?"This preset is unavailable. Run the speech setup in README, or choose a demo tone.":project.voice==="tone"?(voices.length>1?"Demo tones contain no speech. Choose a Bengali preset to hear spoken text.":"Demo tones contain no speech. For Bengali audio, run the local speech setup in README.")  :project.voice==="bn-personal-episode"?"Your Episode 6 reference · local synthetic narration":project.voice==="bn-personal"?"Your locally enrolled voice · synthetic narration":project.voice.startsWith("bn-piper-")?"Piper · local neural Bengali. Includes spoken forms for common English editing terms.":"eSpeak NG · synthetic Bengali. A robotic voice for timing and corrections.";
   const visibleRows=changedRow ? [changedRow] : rows;
   for (const r of visibleRows) {
     const card=document.getElementById("line-"+r.id), blocked=busy||dirty();
     if(!card) continue;
-    card.dataset.ready=ready(r);
-    cues.sync(r,outdated.has(r.id)?"stale":ready(r)?"ready":"pending");
+    const hasAudio=ready(r);
+    const takeState=needsRegeneration(r) ? "stale" : hasAudio ? "ready" : "pending";
+    const state=renderingLine===r.id ? "rendering" : takeState;
+    const badge=card.querySelector(".speakerBadge");
+    if (badge.dataset.voice!==r.voice || badge.title!==voiceName(r.voice)) {
+      const name=voiceName(r.voice);
+      badge.title=name;
+      badge.dataset.voice=r.voice;
+      badge.querySelector("span").textContent=name.match(/^.\p{Mark}*/u)?.[0] || "•";
+      showVoiceIdentity(badge.querySelector("i"), r.voice);
+    }
+    card.dataset.ready=hasAudio;
+    card.dataset.renderState=state;
+    cues.sync(r,takeState);
     card.querySelector(".words").disabled=blocked;
     const gap = card.querySelector(".gapHandle");
     gap.disabled = blocked || gap.hidden;
     if(!gap.hidden) ScriptBreaks.paint(gap,r.gapMs ?? 150);
-    card.querySelector(".state").textContent= renderingLine===r.id?"Rendering…":outdated.has(r.id)?"Earlier take":!valid(r)?"Enter text":!available(r.voice)&&!ready(r)?"Preset unavailable":ready(r)?"Ready · "+(r.voice==="tone"?"tone":"speech"):"Pending";
+    card.querySelector(".renderTip").textContent=conversionLabel(state,r);
   }
+}
+function conversionLabel(state,row) {
+  if(state==="rendering") return "Converting…";
+  if(state==="stale") return staleAudioLabel;
+  if(state==="ready") return row.voice==="tone" ? "Converted · demo tone" : "Converted";
+  if(!valid(row)) return "Not converted · enter text";
+  if(!available(row.voice)) return "Not converted · voice unavailable";
+  return "Not converted";
 }
 function changeLineVoice(row,value) {
   if(!row || busy || dirty() || row.voice===value || !available(value))return;
@@ -287,6 +318,10 @@ function changeLineVoice(row,value) {
   update(row);save();
 }
 $("lineVoice").onchange=()=>changeLineVoice(currentLine(),$("lineVoice").value);
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape")return;
+  for(const mark of $("segments").querySelectorAll(".renderMark:is(:hover,:focus)")) mark.dataset.dismissed="";
+});
 function renderList() {
   $("segments").replaceChildren();
   arranger.rebuild();cues.rebuild(project.rows);cues.mark(activeLine);
@@ -298,11 +333,29 @@ function renderList() {
     if(start>=0) offset=start+r.text.length;
     const card=$("row").content.firstElementChild.cloneNode(true), input=card.querySelector(".words");
     const num=String(i+1).padStart(2,"0");
-    const label=card.querySelector("label"); label.textContent=num;
+    const label=card.querySelector(".speakerBadge");
     card.id="line-"+r.id;
     if(r.id===activeLine) card.dataset.active="true";
-    card.addEventListener("focusin",()=>setActive(r.id));
-    card.onclick=()=>setActive(r.id);
+    const selectForEdit=()=>{
+      if(project.followScript!==false && (playingFull || continuation)){
+        clearTimeout(gapTimer);
+        continuation=false;
+        $("player").pause();
+      }
+      setActive(r.id);
+    };
+    const marker=card.querySelector(".renderMark"), tip=marker.firstElementChild;
+    tip.id="conversion-"+r.id;
+    marker.setAttribute("aria-labelledby",tip.id);
+    input.setAttribute("aria-describedby",tip.id);
+    marker.onfocus=marker.onpointerleave=()=>{delete marker.dataset.dismissed;};
+    marker.onclick=event=>{
+      event.stopPropagation();
+      delete marker.dataset.dismissed;
+      marker.focus({preventScroll:true});
+    };
+    card.addEventListener("focusin",event=>{if(event.target!==marker)selectForEdit();});
+    card.onclick=selectForEdit;
     input.setAttribute("aria-label","Line "+num);
     label.htmlFor=input.id="words-"+r.id; input.value=r.text;
     const ink=card.querySelector(".lineInk span");
@@ -345,30 +398,36 @@ function renderList() {
     $("segments").append(card);
   }
   update();
+  arranger.scheduleMeasure();
 }
 async function renderTakes(rows,{regenerate=false}={}) {
   if (busy || dirty()) return;
   busy=true;update();
-  let r, timer, captured=false;
+  let r, captured=false;
+  freshTake=null;
+  if(rows.length>1){
+    const queued=new Set(rows);
+    batchProgress={done:project.rows.filter(row=>ready(row) && !queued.has(row)).length,total:project.rows.length};
+  }
   try {
     for (r of rows) {
       const idx=project.rows.indexOf(r)+1;
-      renderingLine=r.id;update(r);say("Rendering line "+idx+"…");
-      const started=Date.now();
-      const label=$("lineRenderLabel");
-      label.textContent="Rendering…";
-      timer=setInterval(()=>{label.textContent="Rendering · "+Math.floor((Date.now()-started)/1000)+"s";},1000);
+      renderingLine=r.id;
+      update(r);say("Generating line "+idx+"…");
       const clip=await AudioFiles.synth(r.text,r.voice,regenerate);
-      clearInterval(timer);
       await AudioFiles.unpack(clip);
       if(selected===r.id)clearPreview();
       if(!captured){editHistory.record("rendered takes");captured=true;}
-      invalidate(r);r.clip=clip;arranger.analyse(r);renderingLine="";save();update(r);
+      invalidate(r);r.clip=clip;delete r.needsRegeneration;
+      generationHistory.record(r, Date.now());
+      if(batchProgress)batchProgress.done++;
+      else freshTake=clip;
+      arranger.analyse(r);renderingLine="";save();update(r);
     }
     say(rows.length===1?"Take ready to listen.":rows.length+" takes rendered.");
     return true;
   } catch (e) {say("Segment "+(project.rows.indexOf(r)+1)+" could not render. "+e.message,true);}
-  finally {clearInterval(timer);renderingLine="";busy=false;update();}
+  finally {batchProgress=null;renderingLine="";busy=false;update();}
 }
 $("source").oninput=()=>{if(project.draft===$("source").value)return;editHistory.record("script text",$("source"));if($("player").getAttribute("src"))clearPreview();project.draft=$("source").value;say();update();save();};
 $("undo").onclick=()=>{editHistory.record("discarded draft");project.draft=project.applied;$("source").value=project.draft;say();update();save();};
@@ -379,7 +438,19 @@ function applyScript() {
   if(dirty()) editHistory.record("script split");
   const pool=new Map();
   for(const r of project.rows) {if(!pool.has(r.text))pool.set(r.text,[]);pool.get(r.text).push(r);}
-  project.rows=parts.map(t=>pool.get(t)?.shift() || row(t,project.voice));
+  const previous = project.rows;
+  const matches = parts.map(text => pool.get(text)?.shift());
+  const retained = new Set(matches);
+  project.rows = parts.map((text, index) => {
+    if (matches[index]) return matches[index];
+    const next = row(text, project.voice);
+    const old = previous[index];
+    if (previous.length === parts.length && !retained.has(old) && (ready(old) || needsRegeneration(old))) {
+      next.needsRegeneration = true;
+      next.takes = old.takes;
+    }
+    return next;
+  });
   if(dirty() && playingFull || selected && !project.rows.some(r=>r.id===selected))clearPreview();
   if(!project.rows.some(r=>r.id===activeLine)) activeLine=project.rows[0]?.id || "";
   if(dirty()) delete project.download;
@@ -420,10 +491,20 @@ async function jobRequest(url, options) {
   if(!response.ok) throw Error(json.error||"The local service could not complete the request.");
   return json;
 }
+async function retainProjectAudio(){
+  const jobs=new Set(project.rows.map(r=>r.remote?.match(/^\/api\/narrations\/[a-f0-9]{32}(?=\/segments\/)/)?.[0]).filter(Boolean));
+  if(!jobs.size)return true;
+  try{
+    for(const url of jobs) await jobRequest(url+"/keep",{method:"POST",headers:{"X-Shor-Local":"1"}});
+    return true;
+  }catch{return false;}
+}
 async function finishJob(job) {
   while(job.status==="queued" || job.status==="rendering") {
-    $("ready").textContent="Generating "+job.done+" of "+job.total+" sentences";
-    $("progress").style.width=(100*job.done/job.total)+"%";
+    batchProgress={done:job.done,total:job.total};
+    arranger.select(activeLine);
+    $("ready").textContent=job.done+" of "+job.total+" lines ready";
+    projectRail.progress(job.done,job.total);
     say("Generating on this device. You can reopen this page while it runs.");
     await new Promise(resolve=>setTimeout(resolve,1100));
     job=await jobRequest(job.status_url);
@@ -435,9 +516,19 @@ async function finishJob(job) {
   clearPreview();outdated.clear();
   const renderedVoice=job.voice || project.pendingVoice || project.voice;
   delete project.pendingVoice;
-  project.rows.forEach((r,i)=>{delete r.peaks;delete r.wordTimes;arranger.failed.delete(r);r.clip=null;r.voice=renderedVoice;r.remote=job.status_url+"/segments/"+i+".wav";r.frames=job.frames?.[i];if(r.trim && (!r.frames || ClipTrim.length(r)<1))delete r.trim;});
+  const completedAt = Date.now();
+  project.rows.forEach((r,i)=>{
+    const remote = job.status_url+"/segments/"+i+".wav";
+    const reused = r.remote === remote && r.takeId;
+    delete r.needsRegeneration;delete r.peaks;delete r.wordTimes;arranger.failed.delete(r);
+    r.clip=null;r.voice=renderedVoice;r.remote=remote;r.frames=job.frames?.[i];
+    if(r.trim && (!r.frames || ClipTrim.length(r)<1))delete r.trim;
+    if (!reused) generationHistory.record(r, completedAt);
+  });
   project.download=job.download_url;save();
-  renderList();view(true);say("Narration ready. Play it here or export the WAV.");
+  renderList();view(true);
+  if(await retainProjectAudio())say("Narration ready. Play it here or export the WAV.");
+  else say("Narration ready. Could not retain the local job for this project. Export a WAV to keep it.",true);
 }
 $("generate").onclick=async()=>{
   if(busy || !applyScript()) return;
@@ -460,7 +551,7 @@ async function generatePersonal(voiceId) {
       body:JSON.stringify({script:project.applied,voice:voiceId})});
     project.pendingVoice=voiceId;project.pendingJob=job;save();await finishJob(job);
   } catch(e){say(e.message,true);save();}
-  finally{busy=false;update();}
+  finally{batchProgress=null;busy=false;update();}
 }
 $("playAll").onclick=()=>playFrom(project.rows[0],0,true);
 $("loopClip").onclick=()=>{
@@ -491,7 +582,7 @@ async function playFrom(row,offset=0,forceFull=false){
     const used=new Set(project.rows.map(r=>r.voice));
     $("monitorVoice").textContent=used.size===1?voiceName(project.rows[0].voice):"Mixed voices";
     await $("player").play();
-  }catch(e){say("Timeline playback unavailable. "+e.message,true);}
+  }catch(e){if(e.name!=="AbortError")say("Timeline playback unavailable. "+e.message,true);}
 }
 async function buildTimeline(version) {
   const spans=[];
@@ -578,8 +669,13 @@ function wordNodes(text){
     const word=document.createElement("span");word.textContent=part;return word;
   });
 }
+function followingPlayback() {
+  if(project.followScript===false || busy)return false;
+  // Keep the target stable while writing, picking a voice or adjusting a clip.
+  return !document.activeElement?.closest(".take, #clipDesk input, #lineVoiceButton, #lineVoiceMenu, #trimPanel, #breakEditor");
+}
 function scrollToWord(word){
-  if(!word || project.followScript===false || $("player").paused)return;
+  if(!word || $("player").paused || !followingPlayback())return;
   const paper=document.querySelector(".paper"), bounds=paper.getBoundingClientRect();
   const y=word.getBoundingClientRect(),top=bounds.top+document.querySelector(".paperbar").offsetHeight+8;
   if(y.top<top || y.bottom>bounds.bottom-12)paper.scrollTop+=y.top-top-(bounds.bottom-top)*.30;
@@ -631,6 +727,7 @@ function showPosition(){
     if(row)start=arranger.spans[node.index]?.start||0;
   }
   if(!row)return;
+  if((playingFull || continuation) && activeLine!==row.id && followingPlayback())selectLine(row.id);
   arranger.lastLocal=local;
   arranger.cursor(start+local,!player.paused);
   const word=arranger.words(row,local);
@@ -654,7 +751,12 @@ function showPosition(){
   if(playingFull){$("locate").hidden=false;$("locate").textContent="Show line "+String(index+1).padStart(2,"0");}
 }
 function tick(){showPosition();if(!$("player").paused)playbackFrame=requestAnimationFrame(tick);}
-$("player").addEventListener("play",()=>{cancelAnimationFrame(playbackFrame);tick();});
+$("player").addEventListener("play",()=>{
+  if((playingFull || continuation) && project.followScript!==false && document.activeElement.matches(".words")){
+    $("toggle").focus({preventScroll:true});
+  }
+  cancelAnimationFrame(playbackFrame);tick();
+});
 $("player").addEventListener("timeupdate",showPosition);
 $("player").addEventListener("ended",()=>{
   if(!continuation || !selected)return;
@@ -664,7 +766,7 @@ $("player").addEventListener("ended",()=>{
 });
 $("locate").onclick=()=>{
   if(!audibleLine || dirty()) return;
-  view(true);setActive(audibleLine);
+  view(true);selectLine(audibleLine);
   document.getElementById("words-"+audibleLine)?.focus();
 };
 function currentLine() {
@@ -679,25 +781,25 @@ function refreshTransport() {
   $("playAll").classList.toggle("isFull",playingFull);
   $("loopClip").disabled=!loopLine && (busy || !usable(index));
   $("loopClip").dataset.tip=loopLine?"Stop looping this line":"Loop selected line";
-  const preview=$("auditionLine");
-  preview.disabled=busy || !usable(index);
+  $("auditionTake").disabled=$("lineListen").disabled=busy || !usable(index);
   const listening=!$("player").paused && selected===activeLine && !playingFull;
-  preview.textContent=listening?"Pause":"Listen";
-  preview.dataset.playing=String(listening);
-  $("lineListen").disabled=preview.disabled;
-  $("lineListen").setAttribute("aria-label",listening?"Pause selected line":"Listen to selected line");
-  $("lineListen").querySelector("path").setAttribute("d",listening?"M8 5v14m8-14v14":"m8 5 11 7-11 7z");
+  const newTake=!busy && usable(index) && freshTake && project.rows[index].clip===freshTake;
+  const listenLabel=listening?"Pause selected line":newTake?"Play new take":"Listen to selected line";
+  $("lineListen").toggleAttribute("data-fresh",Boolean(newTake && !listening));
+  $("lineListen").setAttribute("aria-label",listenLabel);
+  $("lineListen").dataset.listening=String(listening);
+  $("auditionTake").dataset.listening=String(listening);
+  $("auditionTake").setAttribute("aria-label",listenLabel);
   $("previous").disabled=!usable(index-1);
   $("next").disabled=!usable(index+1);
   $("toggle").disabled=!$("player").getAttribute("src") && !usable(index) && $("playAll").disabled;
 }
-$("auditionLine").onclick=()=>{
+$("auditionTake").onclick=$("lineListen").onclick=()=>{
   const player=$("player"), line=currentLine();
   if(!line || !ready(line) || dirty() || busy)return;
   if(selected===line.id && !playingFull && !player.paused)player.pause();
-  else listen(line);
+  else {if(line.clip===freshTake)freshTake=null;listen(line);refreshTransport();}
 };
-$("lineListen").onclick=()=>$("auditionLine").click();
 for(const event of ["play","pause","ended","emptied"])$("player").addEventListener(event,refreshTransport);
 function stepLine(delta) {
   const index=project.rows.findIndex(r=>r.id===activeLine);
@@ -711,6 +813,8 @@ refreshClock=mountTransport({player:$("player"), toggle:$("toggle"), previous:$(
   replayEnded:()=>{if(selected && !$("playAll").disabled){$("playAll").click();return true;}return false;},
   start:()=>{const r=currentLine(); if(r && ready(r) && !dirty()) playFrom(r,arranger.offset); else $("playAll").click();},
   idlePosition:()=>({duration:arranger.total||0,time:arranger.position||0,blocked:busy||dirty()}),
+  projectSpans:loaded=>(!loaded || playingFull) ? arranger.spans : null,
+  intervalAt:time=>arranger.spanAt(time),
   cueAt:t=>{
     const span=arranger.spanAt(t);
     if(span)arranger.choose(span.row,Math.max(0,Math.min(t-span.start,span.seconds-.001)));
@@ -729,35 +833,60 @@ document.addEventListener("keydown",e=>{
     e.preventDefault(); $("toggle").click();
   }
 });
+async function loadVoices() {
+  if(location.protocol==="file:")return;
+  try {
+    const response=await fetch("/api/voices",{signal:AbortSignal.timeout(8000)});
+    if(response.ok)voices=[...(await response.json()).voices,demo];
+  }catch{ /* Offline editing uses the demo tone. */ }
+}
 async function init() {
-  window.shorOpening?.start();window.shorOpening?.stage("Finding local voices");
+  window.shorOpening?.start();window.shorOpening?.stage("Opening your saved script");
   busy=true;update();
+  const voiceRequest=loadVoices();
+  let previous;
   try {
-    if(location.protocol!=="file:"){
-      const response=await fetch("/api/voices",{signal:AbortSignal.timeout(8000)});
-      if(response.ok)voices=[...(await response.json()).voices,demo];
+    db=await ProjectStore.connect();
+    previous=ProjectStore.valid(key) ? await read() : null;
+    if(!previous && key!=="current"){
+      location.replace("index.html");return;
     }
-  }catch{ /* Offline editor explicitly offers the non-speech adapter. */ }
-  project.voice=available("bn-personal-episode")?"bn-personal-episode":available("bn-personal")?"bn-personal":voices[0].id;project.rows=splitScript(sample).map(t=>row(t,project.voice));
-  try {
-    window.shorOpening?.stage("Opening your saved script");
-    db=await connect();const previous=await read();
-    if(previous){rev=previous.rev;project=previous.project;}
-    $("saved").textContent="Saved on this device";if(!previous)save();
-  }catch{$("saved").textContent="Storage unavailable · this session only";}
-  if(available("bn-personal-episode") && !project.episodeDefault && !project.pendingJob){
-    project.voice="bn-personal-episode";project.episodeDefault=true;save();
+    ProjectStore.remember(key);
+    if(!requestedProject && location.protocol!=="file:"){const url=new URL(location.href);url.searchParams.set("project",key);history.replaceState(null,"",url);}
+    $("saved").textContent="Saved on this device";
+  }catch{db=null;$("saved").textContent="Storage unavailable · this session only";}
+
+  if(previous){
+    rev=previous.rev;project=previous.project;
+    for (const line of project.rows) if (ready(line) && !line.takeId) generationHistory.record(line, null);
+    $("title").value=project.title || "Untitled narration";
+    $("source").value=project.draft;
+    if(project.voice){
+      activeLine=project.rows[0]?.id || "";
+      renderList();view(!dirty() && project.rows.some(ready));
+    }else paintDraft();
   }
+  window.shorOpening?.stage("Finding local voices");
+  await voiceRequest;
+  const defaultVoice=voices.find(v=>v.id.startsWith("bn-piper-"))?.id
+    || voices.find(v=>v.id!=="tone" && !personalVoice(v.id))?.id || voices[0].id;
+  if(!previous){
+    project.voice=defaultVoice;project.rows=splitScript(sample).map(t=>row(t,defaultVoice));save();
+  }else if(!project.voice)project.voice=defaultVoice;
   $("followScript").setAttribute("aria-pressed",String(project.followScript!==false));
   arranger.setTrackHeight(!!project.compactTrack);
   $("title").value=project.title || "Untitled narration";
+  $("projectsLink").href=location.protocol==="file:" ? "index.html" : "./";
+  $("seriesPath").hidden=!project.series;
+  $("projectSeries").textContent=project.series || "";
+  if(project.series)$("projectSeries").href=$("projectsLink").getAttribute("href")+"?series="+encodeURIComponent(project.series);
   addOptions($("lineVoice"),project.voice);addOptions($("voice"),project.voice);$("source").value=project.draft;
   activeLine=project.rows[0]?.id || "";
   window.shorOpening?.stage("Preparing the timeline");
-  renderList();view(!dirty() && project.rows.some(ready));
+  if(!previous || !$("segments").childElementCount)renderList();
+  view(!dirty() && project.rows.some(ready));
+  if(location.protocol!=="file:") studioNav.ready();
   if(location.protocol!=="file:") fetch("/api/personal/status").then(async r=>{
-    $("personalLinks").hidden=!r.ok;
-    if(r.ok) studioNav.ready();
     if(r.ok){const status=await r.json();arranger.alignmentAvailable=status.enrolled && status.ready;$("alignWords").hidden=!arranger.alignmentAvailable;}
   }).catch(()=>{});
   if(project.pendingJob){
@@ -767,15 +896,29 @@ async function init() {
   } else if(project.download){
     window.shorOpening?.stage("Checking saved takes");
     try {await jobRequest(project.download.replace(/\/audio\.wav$/,""));await checkTakes();}
-    catch(e){delete project.download;project.rows.forEach(r=>{delete r.remote;});save();say("Open Full script and choose Generate script to restore this narration.",true);}
+    catch(e){say("Saved audio is unavailable. Open the enrolled browser or regenerate the script.",true);}
   }
-  busy=false;update();window.shorOpening?.finish();
+  if(!await retainProjectAudio())say("Could not retain one or more saved takes. Check the local personal server.",true);
+  batchProgress=null;busy=false;update();window.shorOpening?.finish();
   const url = new URL(location.href), pick = url.searchParams.get("voice");
   if (pick && available(pick) && !project.pendingJob) {
     $("voice").value=pick;$("voice").onchange();view(false);
     url.searchParams.delete("voice");window.history.replaceState(null,"",url);
   }
 }
+async function goToProjects(event){
+  const destination=event.currentTarget.getAttribute("href");
+  if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
+  event.preventDefault();
+  if(busy){say("Finish the current operation before switching projects.",true);return;}
+  if(!$("voiceWorkspace").hidden && document.querySelector('iframe[name="voice-booth"]')?.contentWindow.boothCanLeave?.()===false)return;
+  await saving;
+  if(!db || conflict || $("saved").textContent.includes("failed")){
+    say("Your edits could not be saved. Keep this tab open.",true);return;
+  }
+  location.assign(destination);
+}
+for(const id of ["projectsLink","projectSeries"]) $(id).onclick=goToProjects;
 ExportMenu.mount();
 ScriptBreaks.mount();
 init().catch(e=>{window.shorOpening?.fail("Could not open this project. "+e.message);say(e.message,true);});

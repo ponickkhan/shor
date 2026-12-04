@@ -33,6 +33,8 @@ for (const field of document.querySelectorAll(".choice")) {
   function place() {
     if (!menu.matches(":popover-open")) return;
     const rect = trigger.getBoundingClientRect(), pad = 8;
+    if (field.closest("#inspectorVoice")) menu.style.width = Math.min(rect.width, innerWidth - 2 * pad) + "px";
+    else menu.style.removeProperty("width");
     const left = Math.min(rect.left, innerWidth - menu.offsetWidth - pad);
     const below = innerHeight - rect.bottom - pad, above = rect.top - pad;
     const up = below < menu.scrollHeight + 6 && above > below;
@@ -55,12 +57,13 @@ for (const field of document.querySelectorAll(".choice")) {
       item.append(name);
       if (option.dataset.detail) {
         const detail = document.createElement("small");
-        detail.textContent = option.dataset.detail;
+        const isDefault = select.id === "lineVoice" && option.value === document.getElementById("voice").value;
+        detail.textContent = isDefault ? option.dataset.detail + " · Script default" : option.dataset.detail;
         item.append(detail);
       }
       menu.append(item);
     }
-    if (field.classList.contains("voiceChoice") && !document.getElementById("studioNav").hidden) {
+    if (field.classList.contains("voiceChoice") && !document.getElementById("voiceRoomLink").hidden) {
       const manage = document.createElement("button");
       manage.type="button";manage.tabIndex=-1;manage.setAttribute("role","menuitem");
       manage.className="manageVoices";manage.textContent="Manage voices…";
