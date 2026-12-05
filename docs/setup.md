@@ -11,12 +11,13 @@ Run commands from the checkout containing `studio.py`. Python 3.11 is the tested
 
 ## Launch
 
-Run `python3 studio.py --setup-voices` (Windows: `py -3.11 studio.py --setup-voices`). First-time setup needs internet to install the runtime and download the model. Later, run `python3 studio.py` and open the printed address. The Mac launcher checks setup automatically.
+Run `python3.11 studio.py --setup-voices` (Windows: `py -3.11 studio.py --setup-voices`). First-time setup needs internet to install the runtime and download the model. Later, run `python3.11 studio.py` (Windows: `py -3.11 studio.py`) and open the printed address. The Mac launcher checks setup automatically.
 
 Create a project, type “আজ একটা নতুন গল্প শুনব। এবার শুরু করি।” and choose **Generate script**. Listen with **Play full script**, then choose **Export → Single mix → WAV**.
 
 ## Common setup issues
 
+- **Python 3.11 is missing.** Check `python3.11 --version` or `py -3.11 --version` on Windows. Install Python 3.11 before retrying. If Linux reports that `ensurepip` is unavailable, install the venv package for your Python 3.11 installation.
 - **No studio narrators appear.** Stop the running studio, run setup again and reopen the editor. Setup checks each model file and retries incomplete downloads.
 - **The port is occupied.** Stop the old process in its terminal, or run `python3 studio.py --preset --port 8770`. Each browser origin, including its port, has its own project.
 - **MP3 is disabled.** Install LAME (on macOS, `brew install lame`), confirm `lame --version` in the launching terminal, then restart and reload. WAV needs no external encoder.

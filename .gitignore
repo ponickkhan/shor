@@ -21,6 +21,7 @@ web/episode-six-opening/
 *.flac
 *.webm
 *.mp4
+!docs/media/first-voiceover.mp4
 *.zip
 *.sqlite*
 *.db

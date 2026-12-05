@@ -1,20 +1,52 @@
 # স্বর · Shor Studio
 
-Shor is a local voice-over editor for Bangladeshi reel and tutorial creators. Paste a Bangla–English script, generate narration, correct one sentence, and export the finished mix. The timeline keeps the other takes when you change a line.
+Turn a Bangla or mixed Bangla–English script into a voice-over on your own computer. Choose a narrator, listen to the mix, then fix a name or re-record one sentence while keeping the takes you like. The standard voices run on CPU without an account, API key, or microphone.
+
+[![Screen recording of a Bangla script being voiced, revised, and exported in Shor](docs/media/first-voiceover.gif)](docs/media/first-voiceover.mp4)
+
+**[Watch with sound and English captions · 27 seconds](docs/media/first-voiceover.mp4)** · [Try the same three-line script](docs/first-voiceover.md)
+
+<details>
+<summary>Screenshots of the editor, home, and voice library</summary>
+
+**Line editor** — choose a take, change its delivery, and listen on the timeline.
+
+![Speech inspector, Bangla script, and timeline](docs/media/editor.png)
+
+**Studio home** — audition a narrator or open a project.
+
+![Studio home with a Bangla audition passage](docs/media/home.png)
+
+**Voices** — browse narrators and use one in a project.
+
+![Shor voice library](docs/media/voices.png)
+
+</details>
 
 ## Quick start
 
-Use Python 3.11 and a recent Firefox or Chromium browser. From a terminal with access to this private repository:
+Install **Python 3.11** and use a recent Chrome, Chromium, or Firefox browser. Clone this repository, or choose **Code → Download ZIP** on GitHub and extract it. Open a terminal in the folder containing `studio.py`.
 
 ```sh
 git clone https://github.com/ponickkhan/shor.git
 cd shor
-python3 studio.py --setup-voices
 ```
 
-Open **[Studio home](http://127.0.0.1:8766/)**, choose **Projects**, create a project, paste a Bangla script and choose **Generate script**. Nira is selected automatically. Open **Voices** to audition Meghla, Anirban, Arko or Tuli on your own text. A microphone and an account are optional.
+You can also choose **Code → Download ZIP** on GitHub. Extract it and open a terminal in the folder containing `studio.py`.
 
-Setup installs the 77 MB Piper pack and the roughly 95 MB Indic Tiny TTS pack for Meghla and Anirban. Subsequent sessions run offline with `python3 studio.py`. The Mac launcher also checks the narrator pack. For setup details, see the [setup guide](docs/setup.md).
+On macOS or Linux, start Shor with the following command.
+
+```sh
+python3.11 studio.py --setup-voices
+```
+
+In Windows PowerShell, use `py -3.11 studio.py --setup-voices`. First-time setup creates a virtual environment, installs the speech runtime, downloads the 77 MB Piper and roughly 95 MB Indic narrator packs, then starts the local server. Leave that terminal open.
+
+1. Open [Studio home](http://127.0.0.1:8766/) and choose **New project**.
+2. Name the project and paste **ভোরের আলোয় ঢাকা ধীরে ধীরে জেগে ওঠে। দূরে শোনা যায় রিকশার ঘণ্টা।**
+3. Choose **Create project → Generate script → Play full script**. Choose **Export → Single mix → WAV** to keep the narration.
+
+Press **Ctrl+C** in the terminal to stop. On later runs, use `python3.11 studio.py` (Windows: `py -3.11 studio.py`) and reopen the same local address and browser profile. The installed narrators work offline. For optional packs, alternative ports, and troubleshooting, see the [setup guide](docs/setup.md).
 
 ## Choose a voice
 
@@ -30,7 +62,7 @@ Setup installs the 77 MB Piper pack and the roughly 95 MB Indic Tiny TTS pack fo
 
 For Bangladesh Bangla, run `python3 studio.py --setup-bangladesh` once, then choose **Mrittika** or **Sajid** in **Voices**. The optional model weighs 3.75 GB. Both voices run locally.
 
-The private Episode 6 reference appears as **Rafi** in its enrolled browser. To record another personal voice or review model credits, see the [voice guide](docs/voices.md).
+To record your own voice or review model credits, see the [voice guide](docs/voices.md).
 
 ## Make a voice-over
 
@@ -52,10 +84,10 @@ Python serves the studio and dispatches synthesis to workers. The appearance pic
 | Mixing, export and splitting | `web/audio.js`, `audio_export.py`, `web/split.js` |
 | Personal voice, jobs and CLI | `personal_server.py`, `personal_voice.py`, `narration_jobs.py`, `narrate.py` |
 
-See [setup and testing](docs/setup.md), the [Bangla evaluation set](evaluation.tsv), and the [original product plan](Shor%20Studio%20Plan.md). Run `python3 bundle.py` to make a source ZIP alongside the checkout.
+See [setup and testing](docs/setup.md), the [Bangla evaluation set](evaluation.tsv), and the [contributor guide](CONTRIBUTING.md). Run `python3 bundle.py` to make a source ZIP alongside the checkout.
 
 ## Data and distribution
 
 Use the same browser profile and local address to reopen your project. Your reference, enrollment database, API keys, cached narration, generated audio and downloaded weights are local data. A fresh clone starts without them. **My voice** provides enrollment deletion. Exported files and browser-saved takes have their own lifetimes.
 
-The bundled Bengali font includes its [license and attribution](web/FONT-LICENSE.txt). Optional engines and weights retain their respective terms. The repository owner has not selected a source distribution license.
+Shor’s original application code and documentation use the [MIT License](LICENSE). Engines, downloaded model weights, fonts, and icons retain their upstream terms. See the [voice model and dataset credits](docs/voices.md), [Bengali font](web/FONT-LICENSE.txt), [Instrument Sans](web/InstrumentSans-LICENSE.txt), [Lucide](web/Lucide-LICENSE.txt), [Phosphor](web/Phosphor-LICENSE.txt), and [shadcn/ui](ui/SHADCN-LICENSE.txt) notices.

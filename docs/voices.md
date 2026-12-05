@@ -33,7 +33,7 @@ Use **Editor** in the studio header to return to your script at the same line an
 
 The engine conditions each render on one approved excerpt and its transcript. This does not train a model or accumulate recordings. The local speaker comparison is a screening heuristic. Its thresholds have not been calibrated with Bangladeshi speakers. [Resemblyzer documentation](https://github.com/resemble-ai/Resemblyzer#what-can-i-do-with-this-package)
 
-On this Mac, double-click **Start personal studio.command** to restart the trial if it is stopped. From the project directory the equivalent is:
+On macOS, double-click **Start personal studio.command** to launch the studio after installing the personal stack below. From the project directory the equivalent is:
 
 ```sh
 .venv/bin/python personal_server.py

@@ -5,6 +5,9 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parent
 FILES = (
+    "LICENSE", "CONTRIBUTING.md", "docs/first-voiceover.md",
+    "docs/media/first-voiceover.mp4", "docs/media/first-voiceover.gif",
+    "docs/media/home.png", "docs/media/editor.png", "docs/media/voices.png",
     "README.md", "docs/setup.md", "docs/editor.md", "docs/voices.md", "requirements-dev.txt", "requirements-piper.txt", "requirements-personal.txt", "Shor Studio Plan.md", "evaluation.tsv",
     ".gitignore", "requirements.txt", "studio.py", "bundle.py", "audio_export.py", "server.py", "engine.py",
     "voice_designs.py", "bangladesh_voice.py", "requirements-bangladesh.txt", "web/narrator-samples/bn-bd-mrittika.wav", "web/narrator-samples/bn-bd-sajid.wav", "studio_narrators.py", "web/narrator-samples/bn-meghla.wav", "web/narrator-samples/bn-anirban.wav", "setup_voices.py", "web/narrator-samples/bn-arko.wav", "web/narrator-samples/bn-tuli.wav", "web/narrator-samples/bn-nira.wav",
