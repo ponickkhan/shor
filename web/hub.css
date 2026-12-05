@@ -1,0 +1,127 @@
+/* Studio pages share their navigation, surfaces, and typography with the editor. */
+.hub {margin:0;min-height:100dvh;background:var(--studio-bg);color:var(--studio-text);font:14px/1.5 var(--studio-sans);}
+.hub *, .hub *::after, .hub *::before {box-sizing:border-box;}
+.hub [hidden] {display:none!important;}
+.hub :is(h1,h2,h3,p){margin:0;}
+.hub a,.workspaceMast .brand {color:inherit;text-decoration:none;}
+.hub :is(input,textarea,button,select){font:inherit;color:inherit;}
+.hub button,.hub select {cursor:pointer;}
+.hub button:disabled {cursor:default;opacity:.5;}
+.hub :focus-visible {outline:2px solid var(--ring);outline-offset:3px;}
+.hubContent {width:min(100%,1140px);margin:auto;padding:clamp(28px,4vw,54px) var(--studio-gutter) 56px;}
+.hub h1 {font:var(--room-title);letter-spacing:-.045em;}
+.hub h2 {font-size:17px;font-weight:610;letter-spacing:-.025em;line-height:1.35;}
+.hub .titleRow,.hub .sectionHead,.sessionHead,.takeHeading {display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.hub .titleRow {margin-bottom:24px;}
+.hubContent>section+section {margin-top:28px;}
+.hub .sectionHead {margin-bottom:12px;}
+.hub .sectionHead>a,.sessionHead>a,.secondaryLink,.boothLink,.action,.formActions button,.voiceActions a {display:inline-flex;align-items:center;gap:7px;}
+.hub .sectionHead>a,.sessionHead>a,.secondaryLink,.quietText,.recentDate,#resultCount {font-size:13px;color:var(--studio-muted);}
+.sectionHead svg,.sessionHead svg,.secondaryLink svg {width:15px;height:15px;}
+.hub .action,.hub .formActions button,.hub #saveDesign,.boothLink {border:1px solid var(--studio-rule);border-radius:999px;padding:8px 14px;min-height:36px;background:var(--control-face);font-size:13px;font-weight:560;}
+.hub .action,.hub .formActions .action {border-color:transparent;background:var(--action);color:var(--action-ink);}
+.hub .sectionHead>a:hover,.sessionHead>a:hover,.secondaryLink:hover,.voiceActions a:hover {color:var(--ring);}
+.auditionSession,.designLayout {border:1px solid var(--studio-rule);border-radius:var(--room-radius);background:var(--control-face);overflow:hidden;}
+.sessionHead {padding:14px 20px;border-bottom:1px solid var(--studio-rule);}
+.sessionPaper {padding:clamp(20px,3vw,40px) clamp(20px,4vw,58px) 16px;}
+#auditionReading {max-width:30em;border-inline-start:3px solid var(--studio-text);padding-inline-start:18px;font:500 clamp(22px,2.5vw,34px)/1.52 "Shor Bangla",var(--studio-sans);}
+.sessionPaper .voiceGrid {display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:20px 0 2px;}
+.voicePrint {display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--studio-rule);background:var(--control-face);color:var(--studio-text);border-radius:999px;min-height:34px;padding:4px 11px;}
+.voicePrint[data-selected],.voicePrint:hover {background:var(--control-active);border-color:color-mix(in srgb,var(--ring) 45%,var(--studio-rule));color:var(--ring);}
+.voicePrint .roomGlyph {width:18px;height:18px;}
+.recentList,.hub[data-room=Voices] .voiceGrid {border-block:1px solid var(--studio-rule);}
+.recentRow {display:grid;align-items:center;grid-template-columns:36px minmax(0,1fr) auto auto;gap:14px;padding:12px 6px;}
+.recentRow+.recentRow,.hub[data-room=Voices] .voiceCard+.voiceCard {border-top:1px solid var(--studio-rule);}
+.recentRow strong,.recentRow small {display:block;overflow-wrap:anywhere;}
+.recentRow small,.voiceInfo p,#auditionStatus {font-size:13px;color:var(--studio-muted);}
+.pageIcon {width:34px;height:36px;display:grid;place-items:center;border-radius:8px;color:var(--ring);background:var(--control-active);}
+.emptyLink,.quietText {display:block;padding:18px 6px;}
+.hub .recentRow:hover,.hub[data-room=Voices] .voiceCard:hover {background:var(--studio-panel);}
+.libraryTabs,.promptChips,#auditions {display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px;}
+.libraryTabs {background:var(--studio-panel);border:1px solid var(--studio-rule);border-radius:11px;padding:3px;}
+.libraryTabs button,.promptChips button,#auditions button {padding:6px 11px;border:0;border-radius:8px;background:transparent;font-size:13px;color:var(--studio-muted);}
+.libraryTabs button[aria-pressed=true],#auditions button[aria-pressed=true]{background:var(--control-face);color:var(--studio-text);box-shadow:var(--control-shadow);}
+.voiceFilters {display:flex;gap:8px;margin:16px 0 24px;}
+.searchBox,.voiceFilters select,.directionDesk :is(select,textarea),#designName {background:var(--control-face);border:1px solid var(--studio-rule);border-radius:9px;}
+.searchBox {display:flex;align-items:center;gap:8px;padding:0 12px;flex:1;min-width:0;color:var(--studio-muted);}
+.searchBox:focus-within {outline:2px solid var(--ring);}
+.searchBox input {background:transparent;border:0;outline:none!important;padding-block:10px;width:100%;min-width:0;}
+.voiceFilters select {padding:5px 10px;}
+.hub[data-room=Voices] .voiceCard {min-height:74px;display:grid;align-items:center;grid-template-columns:40px minmax(0,1fr) auto;column-gap:12px;padding:10px 9px;}
+.hub[data-room=Voices] .voicePrint {height:36px;width:36px;border-radius:11px;padding:0;background:var(--studio-panel);}
+.hub[data-room=Voices] .voicePrint[data-selected] {background:var(--control-active);}
+.voiceInfo h3 {font-size:16px;font-weight:600;letter-spacing:-.02em;}
+.voiceActions {display:flex;gap:12px;font-size:13px;color:var(--studio-muted);}
+.voiceInfo {min-width:0;overflow-wrap:anywhere;}
+#voiceStatus:not(:empty){margin:10px 0;font-size:13px;color:var(--studio-muted);}
+#recordSection {margin-top:26px;}
+.auditionDock {display:grid;align-items:center;grid-template-columns:36px minmax(64px,auto) minmax(0,1fr);gap:13px;border-radius:13px;margin:8px;padding:8px 15px 8px 9px;background:#24262d;color:#f2f3f7;}
+#monitorPlay {display:grid;place-items:center;width:36px;height:36px;padding:0;background:#393c45;border:0;border-radius:9px;color:#fff;}
+#monitorPlay svg {width:16px;height:16px;}
+#monitorPlay:not([data-playing=true]) [data-icon=pause],#monitorPlay[data-playing=true] [data-icon=play] {display:none;}
+.monitorReadout {display:grid;max-width:150px;line-height:1.35;}
+.monitorReadout strong {font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.monitorReadout>span {font-size:11px;color:#c9ccd5;font-variant-numeric:tabular-nums;}
+.monitorRail {height:34px;position:relative;min-width:0;}
+.monitorRail canvas,.monitorRail input {position:absolute;inset:0;width:100%;height:100%;}
+.monitorRail input {opacity:0;margin:0;cursor:pointer;}
+.monitorRail:focus-within {outline:2px solid #9dbfff;outline-offset:2px;border-radius:4px;}
+.monitorRail i {position:absolute;left:var(--progress,0%);inset-block:2px;width:2px;background:#38df7a;}
+.monitorRail:has(input:disabled) i {display:none;}
+#shelfMonitor {position:sticky;bottom:10px;z-index:1;margin-top:12px;}
+#shelfMonitor .auditionDock {margin:0;}
+.directionDesk {background:var(--studio-panel);padding:20px;border-inline-end:1px solid var(--studio-rule);}
+#designFields {display:grid;grid-template-columns:minmax(220px,32%) minmax(0,1fr);padding:0;margin:0;border:0;min-width:0;}
+.directionDesk label,.scriptDesk label,#saveForm label {display:block;font-size:13px;font-weight:550;}
+.directionDesk label {margin:16px 0 6px;}
+.directionDesk :is(select,textarea) {width:100%;padding:9px 10px;}
+.directionDesk textarea {resize:vertical;line-height:1.5;}
+.promptChips {margin-top:5px;}
+.promptChips button {font-size:11px;padding:4px 6px;}
+.promptChips button:hover,.promptChips button[aria-pressed=true] {background:var(--control-face);color:var(--studio-text);}
+.scriptDesk {display:flex;flex-direction:column;align-items:stretch;gap:14px;min-width:0;padding:clamp(20px,3vw,36px);}
+.scriptDesk label {font-size:16px;letter-spacing:-.025em;}
+#sample {border:0;border-inline-start:3px solid var(--studio-text);border-radius:0;resize:vertical;padding:3px 14px;background:transparent;width:100%;min-height:124px;font:500 clamp(20px,2.1vw,28px)/1.65 "Shor Bangla",var(--studio-sans);}
+.formActions {display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;}
+.auditionControls {border-top:1px solid var(--studio-rule);padding:16px 20px;}
+.auditionControls .auditionDock {margin:12px 0 0;}
+#previewAudio {display:none;}
+#saveForm {display:flex;align-items:center;gap:9px;margin-top:14px;flex-wrap:wrap;}
+#designName {min-width:0;width:200px;padding:8px 10px;}
+#savedLink {display:inline-block;margin-top:10px;color:var(--ring);}
+#voiceSelection {margin-top:16px;color:var(--studio-muted);}
+.loadingStub {display:block;background:var(--sk-color);width:min(180px,80%);height:12px;border-radius:6px;margin:16px 6px;}
+button[aria-busy=true] svg:first-child {opacity:.55;}
+@media(min-width:1051px){
+  .hubMain {margin-inline-start:var(--studio-rail);}
+  .hub .workspaceMast:has(#studioNav){height:0;border:0;}
+}
+@media(max-width:1050px) {
+  .studioProjects .workspaceMast #studioNav {display:flex;}
+  .workspaceMast .mastActions {margin-left:auto!important;}
+}
+@media(max-width:700px){
+  .hubContent {padding:24px 15px 40px;}
+  .hub .titleRow {margin-bottom:18px;}
+  .sessionHead,.sessionPaper,.auditionControls,.directionDesk,.scriptDesk {padding:15px;}
+  .auditionDock {gap:8px;padding-inline:6px 10px;}
+  #designFields {grid-template-columns:1fr;}
+  .directionDesk {border-inline-end:0;border-bottom:1px solid var(--studio-rule);}
+  .hub[data-room=Voices] .voiceCard {grid-template-columns:36px minmax(0,1fr);row-gap:4px;}
+  .voiceActions {grid-column:2;}
+  .voiceFilters select {max-width:41%;}
+  .recentRow {gap:8px;}.recentDate {font-size:11px;}
+  .takeHeading {flex-wrap:wrap;}
+}
+
+.auditionText {margin:-8px 0 20px;border-bottom:1px solid var(--studio-rule);font-size:13px;}
+.auditionText summary {cursor:pointer;width:fit-content;padding:7px 2px 9px;font-weight:550;}
+.auditionText summary span {margin-inline-start:8px;color:var(--studio-muted);font-weight:450;}
+.auditionText>div {padding:5px 0 12px;}
+.auditionText label {display:block;margin-bottom:5px;}
+.auditionText textarea {display:block;width:100%;padding:10px 12px;resize:vertical;border:1px solid var(--studio-rule);border-radius:9px;background:var(--control-face);line-height:1.55;}
+.auditionText footer {display:flex;align-items:center;justify-content:space-between;min-height:28px;color:var(--studio-muted);}
+.auditionText button {border:0;background:transparent;color:var(--ring);font-size:12px;}
+#monitorPlay[aria-busy=true] svg {display:none;}
+#monitorPlay[aria-busy=true]::before {content:"";width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;}
+@media(prefers-reduced-motion:no-preference){#monitorPlay[aria-busy=true]::before{animation:preview-wait .85s linear infinite;}@keyframes preview-wait{to{transform:rotate(1turn);}}}

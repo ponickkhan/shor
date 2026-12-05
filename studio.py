@@ -15,9 +15,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--preset", action="store_true", help="Start only the preset editor")
+    parser.add_argument("--setup-voices", action="store_true", help="Install the Bengali narrators before opening the studio")
+    parser.add_argument("--setup-bangladesh", action="store_true", help="Install the optional Bangladesh Bangla voice pack")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("Use a port between 0 and 65535.")
+    if args.setup_voices or args.setup_bangladesh:
+        from setup_voices import install
+        try:
+            install()
+            if args.setup_bangladesh:
+                from setup_voices import install_bangladesh
+                install_bangladesh()
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            parser.exit(1, f"Voice setup could not finish. {error}\n")
     python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     python = str(python if python.is_file() else sys.executable)
     # Port zero asks the OS for an isolated new instance (useful for tests).

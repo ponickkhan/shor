@@ -135,8 +135,8 @@ body #lineTools #renderClip, .dock .transport #toggle, .mast #openExport {
 
 /* Keep the render action anchored as a take moves through the worker. */
 #lineRenderLabel { min-inline-size: 7.3em; text-align: start; font-variant-numeric: tabular-nums; }
-#renderClip[aria-busy="true"] svg { border: 1.5px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; box-sizing: border-box; }
-#renderClip[aria-busy="true"] svg path { visibility: hidden; }
+:is(#renderClip,#lineListen,#auditionTake,#toggle,#playAll)[aria-busy="true"] svg { border: 1.5px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; box-sizing: border-box; }
+:is(#renderClip,#lineListen,#auditionTake,#toggle,#playAll)[aria-busy="true"] svg path { visibility: hidden; }
 #lineListen[data-fresh] { position: relative; color: var(--action); }
 #lineListen[data-fresh]::after {
   content: attr(aria-label); position: absolute; top: calc(100% + 4px); left: 50%;
@@ -145,7 +145,7 @@ body #lineTools #renderClip, .dock .transport #toggle, .mast #openExport {
   padding: 3px 7px; border-radius: 5px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #renderClip[aria-busy="true"] svg { animation: shor-render .9s linear infinite; }
+  :is(#renderClip,#lineListen,#auditionTake,#toggle,#playAll)[aria-busy="true"] svg { animation: shor-render .9s linear infinite; }
   @keyframes shor-render { to { transform: rotate(1turn); } }
 }
 
@@ -667,7 +667,7 @@ html[data-theme] .layout > #clipDesk {
 html[data-theme] .paper .paperbar #lineTools .lineCommands :is(#renderClip,#lineListen,#insertBreak) { min-width: 36px; min-height: 34px; }
 #lineTools .lineCommands svg[data-icon], .dock .actionGlyph[data-icon] { width: 18px; height: 18px; }
 #clipDesk:not(.hasAudio) .takeIdentity #trimLength { display: none; }
-#clipDesk:not(.hasAudio) #auditionTake { display: none; }
+#clipDesk:not(.hasAudio) #auditionTake:disabled { display: none; }
 @media(min-width:1051px) {
   .mast .episodeTitle #title { font-size: 18px; }
 }
@@ -790,3 +790,6 @@ html[data-opening-voices] #voiceWorkspace { position: relative; }
 #clipDesk .mixNumber { border:1px solid var(--surface-edge); background:var(--control-face); border-radius:7px; }
 #clipDesk .mixFader input[type=range] { cursor:pointer; }
 @media(pointer:coarse) { .historyTools button { min-height:40px; width:36px; } }
+
+#clipDesk #inspectorVoice #fixReading { grid-column:1/-1; order:3; justify-self:start; padding:4px 0; border:0; background:transparent; color:var(--studio-muted); font:500 12px/1.4 var(--studio-sans); }
+#clipDesk #inspectorVoice #fixReading:hover { color:var(--studio-text); text-decoration:underline; }

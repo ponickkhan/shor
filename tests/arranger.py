@@ -47,7 +47,7 @@ def main():
             errors=[]
             page.on("pageerror",lambda exc:errors.append(str(exc)))
             page.goto(url.rstrip("/")+"/editor.html")
-            page.select_option("#voice","bn-steady")
+            page.select_option("#voice","bn-tuli")
             page.fill("#source","আজ আমরা শুরু করি।\nআবার শুনি।\nএবার শেষ করি।")
             page.click("#generate")
             expect(page.locator("#playAll")).to_be_enabled(timeout=30000)
@@ -181,7 +181,7 @@ def main():
             page.click("#compactLane")
             assert page.locator("#stripView").bounding_box()["height"]<height
             page.click("#compactLane")
-            expect(page.locator("h1")).to_have_text("স্ক্রিপ্ট")
+            expect(page.locator("h1 [lang=bn]")).to_have_text("স্ক্রিপ্ট")
             page.click("#fullView")
             page.click("#playAll")
             full=page.locator("#scriptReader .lit")
@@ -394,10 +394,10 @@ def main():
             expect(page.locator("#clipDesk")).to_be_visible()
             page.click("#fullView")
             if page.locator("#editSource").is_visible():page.click("#editSource")
-            page.select_option("#voice","tone")
+            page.select_option("#voice","bn-arko")
             page.fill("#source","\n".join(f"লাইন {n} আবার শুনি।" for n in range(1,25)))
             page.click("#generate")
-            expect(page.locator("#playAll")).to_be_enabled()
+            expect(page.locator("#playAll")).to_be_enabled(timeout=90000)
             page.click("#playAll")
             expect(page.locator("#lineFinder")).to_be_hidden()
             page.wait_for_function("!document.querySelector('audio').paused && document.querySelector('.wordOverlay .lit')")
@@ -431,16 +431,20 @@ def main():
             assert unmuted[start:start+length]!=muted[start:start+length]
             assert muted==unmuted[:start]+array.array("h",[0])*length+unmuted[start+length:]
             page.click("#muteLine");assert audio(page)==unmuted
-            page.locator("#lineVoice").select_option("bn-steady")
-            expect(page.locator("#lineVoice")).to_have_value("bn-steady")
-            expect(page.locator("#voice")).to_have_value("tone")
-            expect(page.locator("#playAll")).to_be_disabled()
-            page.click("#renderClip");expect(page.locator("#playAll")).to_be_enabled()
+            page.locator("#lineVoice").select_option("bn-tuli")
+            expect(page.locator("#lineVoice")).to_have_value("bn-tuli")
+            expect(page.locator("#voice")).to_have_value("bn-arko")
+            expect(page.locator("#playAll")).to_be_enabled()
+            with page.expect_request("**/api/render") as pending_voice:
+                page.click("#lineListen")
+            assert pending_voice.value.post_data_json["voice"] == "bn-tuli"
+            page.wait_for_function("!document.querySelector('#player').paused && selected === activeLine")
+            expect(page.locator("#playAll")).to_be_enabled()
             assert not errors,errors
             print("PASS word seek, split/undo with exact PCM, drag ordering, per-line fades and volume, identical preview/export PCM, line mute, exact fields, voice override, search, pause, reload, loop, zoom and mobile layout")
             phone = browser.new_page(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
             phone.goto(url.rstrip("/")+"/editor.html")
-            phone.select_option("#voice","tone")
+            phone.select_option("#voice","bn-arko")
             phone.fill("#source","এক। দুই। তিন।")
             phone.click("#generate")
             expect(phone.locator("#playAll")).to_be_enabled()

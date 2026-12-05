@@ -13,7 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]
 async def check_placeholders(browser, url, width):
     page = await browser.new_page(viewport={"width": width, "height": 830}, reduced_motion="reduce")
     base = url.rstrip("/")
-    await page.goto(base)
+    await page.goto(base + "/projects.html")
     await expect(page.locator("#newProject")).to_be_enabled()
     project_id = await page.evaluate("""async () => {
         const db = await ProjectStore.connect();

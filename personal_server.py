@@ -127,7 +127,7 @@ class PersonalEditor(server.EditorHandler):
             if not isinstance(body,dict):
                 raise ValueError("Send a script field.")
             key=body.get("voice",voice.EPISODE if voice.has_episode() else voice.VOICE)
-            status=jobs.start(body.get("script"),key,*server.render_settings(body))
+            status=jobs.start(body.get("script"),key,*server.render_settings(body),readings=body.get("readings"))
             return self.answer(202,status)
         except BlockingIOError as error:
             return self.answer(429,{"error":str(error)})
@@ -327,7 +327,7 @@ preset_render = server.render
 
 def render(text, key, regenerate=False, speed=1, volume=1):
     if key not in (voice.VOICE, voice.EPISODE):
-        return preset_render(text, key, speed=speed, volume=volume)
+        return preset_render(text, key, regenerate=regenerate, speed=speed, volume=volume)
     if not LOCK.acquire(blocking=False):
         raise BlockingIOError("The personal voice worker is busy. Retry when it finishes.")
     try:
@@ -339,7 +339,7 @@ def render(text, key, regenerate=False, speed=1, volume=1):
 if __name__ == "__main__":
     os.umask(0o077)
     server.VOICES[voice.VOICE] = {"name":"আমার কণ্ঠ · My voice", "detail":"Private synthetic narration"}
-    server.VOICES[voice.EPISODE] = {"name":"Episode 6","detail":"Personal reference voice"}
+    server.VOICES[voice.EPISODE] = {"name":"Rafi","detail":"Private · Episode 6 reference"}
     server.render = render
     server.EditorHandler = PersonalEditor
     server.serve(int(os.environ.get("SHOR_PERSONAL_PORT","8766")))

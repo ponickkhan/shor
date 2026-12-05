@@ -56,7 +56,7 @@ def run():
                 assert api.post("/api/narrations",data={"script":" "}).status==400
                 page.goto(url.rstrip("/")+"/editor.html")
                 page.click("#voiceButton")
-                page.locator("#voiceMenu").get_by_role("menuitemradio", name="Episode 6", exact=False).click()
+                page.locator("#voiceMenu").get_by_role("menuitemradio", name="Rafi", exact=False).click()
                 expect(page.locator("#voice")).to_have_value(voice.EPISODE)
                 original=["আজ শুরু করি।","এবার শুনি।"]
                 page.evaluate("""text=>{
@@ -165,6 +165,29 @@ def run():
                             check=True,env=dict(os.environ,SHOR_API_KEY=key),stdout=subprocess.DEVNULL)
                 assert pcm(exported.read_bytes())==first_segment+gap+changed
                 print("One-command API client exported the expected WAV.",flush=True)
+                # Render the original script using an alternate reading. Reuse the exact
+                # known WAV for the corrected line and resume the metadata after reload.
+                page.click("#fullView")
+                page.click("#voiceRoomLink")
+                booth = page.frame_locator("iframe[name=voice-booth]")
+                booth.locator(f".row[data-name][data-voice='{voice.EPISODE}']").click()
+                booth.locator("#pronunciationSettings summary").click()
+                booth.locator("#addReading").click()
+                booth.locator('[data-field="written"]').fill(edited)
+                booth.locator('[data-field="spoken"]').fill(original[1])
+                booth.locator("#useVoice").click()
+                with page.expect_request("**/api/narrations") as render:
+                    page.click("#generate")
+                assert render.value.post_data_json["readings"] == original
+                expect(page.locator("#playAll")).to_be_enabled(timeout=300000)
+                page.evaluate("saving")
+                page.reload()
+                expect(page.locator("#playAll")).to_be_enabled()
+                assert page.locator(".words").nth(1).input_value() == edited
+                assert page.evaluate("takeReading(project.rows[1])") == original[1]
+                corrected_url = page.evaluate("project.rows[1].remote")
+                assert pcm(api.get(corrected_url).body()) == second_segment
+                print("Pronunciation correction preserved the script and reproduced the intended audio.",flush=True)
                 browser.close()
         finally:
             proc.terminate();proc.wait()

@@ -10,6 +10,23 @@ const studioNav = (() => {
   document.addEventListener("focusin",event=>{
     if (event.target.matches("#source,.words")) editingField=event.target;
   });
+  let pronunciationRequest;
+  document.getElementById("fixReading").onclick = () => {
+    const line = $("linePanel").hidden ? null : currentLine();
+    const field = line ? document.getElementById("words-"+line.id) : $("source");
+    const word = field.value.slice(field.selectionStart,field.selectionEnd).trim();
+    const sample = line?.text || field.value.slice(field.value.lastIndexOf("\n", Math.max(0,field.selectionStart-1))+1).split("\n")[0];
+    pronunciationRequest = {id:line?.voice || project.voice, word:word.length <= 120 && !/[\r\n]/.test(word) ? word : "", sample:sample.slice(0,1600)};
+    location.hash = "voices";
+  };
+  function openRequestedReading() {
+    if (panel.hidden || !pronunciationRequest || !frame?.contentWindow.voiceRoomStartup) return;
+    const request = pronunciationRequest;
+    pronunciationRequest = null;
+    frame.contentWindow.voiceRoomStartup.then(() => {
+      if (!panel.hidden) frame.contentWindow.openVoiceReading?.(request);
+    });
+  }
   function voiceTarget() {
     if (!$("linePanel").hidden && currentLine()) {
       return "Use for line " + String(project.rows.indexOf(currentLine())+1).padStart(2,"0");
@@ -28,13 +45,13 @@ const studioNav = (() => {
       used.add(content.voice);
       for (const row of content.rows) used.add(row.voice);
     }
-    return {voice:line?.voice || project.voice, defaultVoice:project.voice, used:[...used], sample:sample.trim(),
+    return {lineId:line?.id, lineText:line?.text, voice:line?.voice || project.voice, defaultVoice:project.voice, used:[...used], sample:sample.trim(),
       settings:project.voiceSettings || {}};
   }
   async function syncVoices() {
     const response = await fetch("/api/voices");
     if (!response.ok) throw Error("Could not refresh the voice library.");
-    voices = [...(await response.json()).voices, demo];
+    setVoiceCatalog(await response.json());
     addOptions($("voice"),project.voice);
     addOptions($("lineVoice"),currentLine()?.voice || project.voice);
     arranger.alignmentAvailable=available("bn-personal");
@@ -46,6 +63,7 @@ const studioNav = (() => {
   function voiceReady() {
     panel.removeAttribute("aria-busy");
     loading.hidden = true;
+    openRequestedReading();
   }
   function openBooth() {
     loadError.hidden = true;
@@ -96,14 +114,18 @@ const studioNav = (() => {
       if (id === mode) link.setAttribute("aria-current","page");
       else link.removeAttribute("aria-current");
     }
-    if (mode === "voices") frame.contentWindow.updateVoiceTarget?.();
+    if (mode === "voices") {
+      frame.contentWindow.updateVoiceTarget?.();
+      openRequestedReading();
+    } else pronunciationRequest = null;
     if (leavingVoice && mode === "editor" && editingField?.isConnected && editingField.getClientRects().length)
       editingField.focus({preventScroll:true});
   }
-  async function applyVoice(id, settings) {
+  async function applyVoice(id, settings, take) {
     const chapter = project.activeChapter;
     const target = $("linePanel").hidden ? null : currentLine();
     if (panel.hidden || busy || project.pendingJob) throw Error("A render is running. Try again when it finishes.");
+    const frames = take ? (await AudioFiles.unpack(take.clip)).length : 0;
     await syncVoices();
     if (panel.hidden) return;
     if (busy || project.pendingJob || chapter !== project.activeChapter ||
@@ -111,13 +133,25 @@ const studioNav = (() => {
       throw Error("The selection changed. Choose the voice again.");
     if (conflict) throw Error("Reload to use the latest project version.");
     if (!available(id)) throw Error("This voice is unavailable. Select another voice.");
+    if (take && (!target || target.id !== take.lineId || target.text !== take.original || dirty() ||
+        spokenReading(target.text,settings.pronunciations) !== take.reading))
+      throw Error("The line changed. Preview it again before keeping this take.");
     if (settings) {
       project.voiceSettings = {...project.voiceSettings, [id]:settings};
       addOptions($("voice"),project.voice);
       addOptions($("lineVoice"),currentLine()?.voice || project.voice);
       save();
     }
-    if (!$("linePanel").hidden && currentLine()) changeLineVoice(currentLine(),id);
+    if (take) {
+      editHistory.record("pronunciation take");
+      invalidate(target);
+      Object.assign(target,{voice:id,clip:take.clip,frames});
+      delete target.needsRegeneration;
+      generationHistory.record(target,Date.now(),settings,take.reading);
+      arranger.analyse(target);
+      renderList();
+      save();
+    } else if (!$("linePanel").hidden && currentLine()) changeLineVoice(currentLine(),id);
     else { $("voice").value=id;$("voice").onchange(); }
     location.hash="editor";
   }

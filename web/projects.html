@@ -1,3 +1,74 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Projects · Shor Studio</title>
-<script>location.replace("index.html" + location.search + location.hash);</script></head>
-<body><a href="index.html">Open Projects</a></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f7">
+  <title>Projects — Shor Studio</title>
+<link rel="icon" href="favicon.ico?v=2" sizes="16x16 32x32 48x48 64x64">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2" sizes="any">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="studio-ui.css"><link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="projects.css">
+  <script defer src="project-store.js"></script><script defer src="projects.js"></script>
+<link rel="stylesheet" href="appearance-ui.css"><script defer src="appearance-ui.js"></script>
+<link rel="stylesheet" href="hub.css"><link rel="stylesheet" href="shell-nav.css"><script defer src="shell-nav.js"></script></head>
+<body class="studioProjects hubProjects">
+<header class="mast workspaceMast"><a class="brand" aria-label="Shor Studio home" href="index.html"><span lang="bn">স্বর</span><strong>Shor Studio</strong></a><nav id="studioNav" aria-label="Studio workspace"><a href="index.html" aria-label="Home"><svg class="roomGlyph solidGlyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m10.8 3.1-8 6.3a1.6 1.6 0 0 0-.6 1.5l1.5 8.3c.2 1 1 1.8 2 1.8h12.6c1 0 1.8-.8 2-1.8l1.5-8.3c.1-.6-.1-1.1-.6-1.5l-8-6.3a2 2 0 0 0-2.4 0ZM9 14.8a.8.8 0 0 1 1.1 0c1 .9 2.8.9 3.8 0a.8.8 0 0 1 1.1 1.2 4.5 4.5 0 0 1-6 0 .8.8 0 0 1 0-1.2Z" fill-rule="evenodd"/></svg><span>Home</span></a><a href="projects.html" aria-label="Projects" aria-current="page"><svg class="roomGlyph solidGlyph" data-icon="folders" viewBox="0 0 256 256" aria-hidden="true"><path d="M232,80v88.89a7.11,7.11,0,0,1-7.11,7.11H200V112a8,8,0,0,0-8-8H120L90.13,81.6a8,8,0,0,0-4.8-1.6H64V56a8,8,0,0,1,8-8h45.33a8,8,0,0,1,4.8,1.6L152,72h72A8,8,0,0,1,232,80Z" opacity="0.2"/><path d="M224,64H154.67L126.93,43.2a16.12,16.12,0,0,0-9.6-3.2H72A16,16,0,0,0,56,56V72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H192.89A15.13,15.13,0,0,0,208,200.89V184h16.89A15.13,15.13,0,0,0,240,168.89V80A16,16,0,0,0,224,64ZM192,200H40V88H85.33l29.87,22.4A8,8,0,0,0,120,112h72Zm32-32H208V112a16,16,0,0,0-16-16H122.67L94.93,75.2a16.12,16.12,0,0,0-9.6-3.2H72V56h45.33L147.2,78.4A8,8,0,0,0,152,80h72Z"/></svg><span>Projects</span></a><a href="voices.html" aria-label="Voices"><svg class="roomGlyph solidGlyph" data-icon="microphone" viewBox="0 0 256 256" aria-hidden="true"><path d="M80,128V64a48,48,0,0,1,96,0v64a48,48,0,0,1-96,0Zm128,0a8,8,0,0,0-16,0,64,64,0,0,1-128,0,8,8,0,0,0-16,0,80.11,80.11,0,0,0,72,79.6V240a8,8,0,0,0,16,0V207.6A80.11,80.11,0,0,0,208,128Z"/></svg><span>Voices</span></a></nav><div class="mastActions"><span id="appearanceMount"></span></div></header>
+<main class="projectsRoom">
+  <aside class="projectLibraryPane" aria-label="Library filters">
+    <h2>Library</h2>
+    <fieldset class="collections" id="collection">
+      <legend>Collection</legend>
+      <label><input type="radio" name="collection" id="collectionActive" value="active" checked><svg class="roomGlyph" data-icon="folders" viewBox="0 0 256 256" aria-hidden="true"><path d="M232,80v88.89a7.11,7.11,0,0,1-7.11,7.11H200V112a8,8,0,0,0-8-8H120L90.13,81.6a8,8,0,0,0-4.8-1.6H64V56a8,8,0,0,1,8-8h45.33a8,8,0,0,1,4.8,1.6L152,72h72A8,8,0,0,1,232,80Z" opacity="0.2"/><path d="M224,64H154.67L126.93,43.2a16.12,16.12,0,0,0-9.6-3.2H72A16,16,0,0,0,56,56V72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H192.89A15.13,15.13,0,0,0,208,200.89V184h16.89A15.13,15.13,0,0,0,240,168.89V80A16,16,0,0,0,224,64ZM192,200H40V88H85.33l29.87,22.4A8,8,0,0,0,120,112h72Zm32-32H208V112a16,16,0,0,0-16-16H122.67L94.93,75.2a16.12,16.12,0,0,0-9.6-3.2H72V56h45.33L147.2,78.4A8,8,0,0,0,152,80h72Z"/></svg><span>Active projects</span><small id="countActive" aria-hidden="true"></small></label>
+      <label><input type="radio" name="collection" id="collectionArchived" value="archived"><svg class="roomGlyph" data-icon="archive" viewBox="0 0 256 256" aria-hidden="true"><path d="M216,96v96a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V96Z" opacity="0.2"/><path d="M224,48H32A16,16,0,0,0,16,64V88a16,16,0,0,0,16,16v88a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V104a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48ZM208,192H48V104H208ZM224,88H32V64H224V88ZM96,136a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,136Z"/></svg><span>Archived</span><small id="countArchived" aria-hidden="true"></small></label>
+    </fieldset>
+    <label for="seriesFilter" id="seriesFilterLabel" hidden>Series</label><select class="picker" id="seriesFilter" aria-label="Filter by series" hidden><option value="">All series</option></select>
+  </aside>
+  <div class="workspace">
+    <div class="masthead">
+      <div class="projectHeading"><h1>Projects</h1><p id="count" aria-live="polite"><span class="sk countStub" role="img" aria-label="Loading projects"></span></p></div>
+      <div class="actions">
+        <button class="secondary" id="importProject" disabled><svg class="roomGlyph" data-icon="upload-simple" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"/></svg>Import script</button>
+        <button class="primary" id="newProject" disabled><svg class="roomGlyph" data-icon="plus" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg> New project</button>
+      </div>
+    </div>
+    <p id="voiceSelection" role="status" hidden></p>
+    <section class="library" aria-label="Project library">
+      <div class="filters">
+        <label class="search"><svg class="studioGlyph" data-icon="magnifying-glass" viewBox="0 0 256 256" aria-hidden="true"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><input id="search" type="search" aria-label="Search projects and scripts" placeholder="Search projects and scripts"><kbd aria-hidden="true" id="searchKey"></kbd></label>
+        <select id="sort" class="picker" aria-label="Sort projects">
+          <option value="recent">Last edited</option><option value="title">Project name</option>
+        </select>
+      </div>
+      <div class="projectTable" aria-busy="true">
+        <div class="list-head" aria-hidden="true"><span>Name</span><span>Audio</span><span>Last edited</span></div>
+        <div class="projectSkeleton" aria-hidden="true" inert>
+          <div class="project-row"><div class="project">
+            <div class="project-main"><i class="document-icon sk"></i><div class="copy"><strong><i class="sk"></i></strong><span class="excerpt"><i class="sk"></i></span></div></div>
+            <i class="sk audioStub"></i><time class="sk"></time>
+          </div><i class="sk moreStub"></i></div>
+        </div>
+      <div id="list"></div>
+      <div id="empty" class="empty" hidden><p id="emptyMessage" role="status"></p><button id="resetFilters" class="quiet" type="button">Clear filters</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+<dialog id="composer" aria-labelledby="newHeading"><form id="create">
+  <header class="form-title"><h2 id="newHeading">New project</h2><button type="button" id="close" class="icon-button" aria-label="Close"><svg class="studioGlyph" data-icon="x" viewBox="0 0 256 256" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></button></header>
+  <div class="form-body">
+    <label>Project name<input id="name" required maxlength="90" placeholder="Project title" autofocus></label>
+    <label>Series <small>Optional</small><input id="series" list="seriesNames" maxlength="80" placeholder="Collection name"><datalist id="seriesNames"></datalist></label>
+    <div id="scriptField">
+      <div class="script-label"><label for="script">Script <small>Optional</small></label><button id="import" class="quiet" type="button">Import .txt</button></div>
+      <textarea id="script" rows="6" maxlength="100000" placeholder="Paste your script or drop a .txt file" dir="auto"></textarea>
+    </div>
+    <label class="archive" id="archiveField" hidden><input type="checkbox" id="archived"><span>Archived<small>Find this project in the Archived view.</small></span></label>
+    <p id="formError" role="alert"></p>
+  </div>
+  <footer class="form-actions"><button id="cancel" class="secondary" type="button">Cancel</button><button class="primary" id="submit" type="submit">Create project</button></footer>
+</form></dialog>
+<template id="documentIcon"><svg class="roomGlyph" data-icon="file-audio" viewBox="0 0 256 256" aria-hidden="true"><path d="M72,160l24-24v88L72,200H48V160ZM152,32V88h56Z" opacity="0.2"/><path d="M99.06,128.61a8,8,0,0,0-8.72,1.73L68.69,152H48a8,8,0,0,0-8,8v40a8,8,0,0,0,8,8H68.69l21.65,21.66A8,8,0,0,0,104,224V136A8,8,0,0,0,99.06,128.61ZM88,204.69,77.66,194.34A8,8,0,0,0,72,192H56V168H72a8,8,0,0,0,5.66-2.34L88,155.31ZM152,180a40.55,40.55,0,0,1-20,34.91A8,8,0,0,1,124,201.09a24.49,24.49,0,0,0,0-42.18A8,8,0,0,1,132,145.09,40.55,40.55,0,0,1,152,180Zm61.66-97.66-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40v80a8,8,0,0,0,16,0V40h88V88a8,8,0,0,0,8,8h48V216H168a8,8,0,0,0,0,16h32a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160Z"/></svg></template>
+<template id="detailsIcon"><svg class="studioGlyph" data-icon="dots-three" viewBox="0 0 256 256" aria-hidden="true"><path d="M144,128a16,16,0,1,1-16-16A16,16,0,0,1,144,128ZM60,112a16,16,0,1,0,16,16A16,16,0,0,0,60,112Zm136,0a16,16,0,1,0,16,16A16,16,0,0,0,196,112Z"/></svg></template>
+<input id="file" hidden type="file" accept=".txt,text/plain">
+</body></html>

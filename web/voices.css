@@ -253,3 +253,15 @@ body.closed #library { display: none; }
 .voiceSidebar #voiceDetail .previewHeading strong { display:none; }
 .voiceSidebar #voiceDetail .previewHeading small { display:block; }
 .voiceSidebar #voiceDetail .reading { margin-top:2px; }
+
+.voiceSidebar #pronunciationSettings { margin:16px 0 0; padding-top:12px; border-color:var(--studio-rule); }
+.voiceSidebar #pronunciationSettings summary { font-weight:550; }
+.voiceSidebar #pronunciationSettings label { display:block; font-size:12px; }
+.voiceSidebar .readingRule { display:grid; grid-template-columns:1fr 1fr; gap:5px 8px; padding-block:8px; border-bottom:1px solid var(--studio-rule); }
+.voiceSidebar .readingRule input,.voiceSidebar #practiceLine { display:block; width:100%; border:1px solid var(--surface-edge); border-radius:7px; padding:7px; background:var(--control-face); }
+.voiceSidebar .readingRule button { grid-column:2; justify-self:end; border:0; padding:4px; font-size:11px; }
+.voiceSidebar #addReading { margin:8px 0 14px; }
+.voiceSidebar .readingCompare { display:flex; flex-wrap:wrap; gap:6px; }
+.voiceSidebar .readingCompare button,.voiceSidebar #addReading { font-size:12px; padding:6px 9px; }
+.voiceSidebar .readingCompare [aria-pressed=true] { color:var(--studio-bg); background:var(--studio-text); }
+.voiceSidebar #keepReading { margin-top:8px; color:var(--studio-bg); background:var(--studio-text); }

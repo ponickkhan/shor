@@ -33,7 +33,8 @@ const AudioFiles = (() => {
   async function synth(text, voice, regenerate=false, settings={}) {
     if (voice === "tone") return tone(text);
     const controller = new AbortController();
-    const deadline = setTimeout(() => controller.abort(), 315000);
+    const chunks = voice.startsWith("bn-bd-") ? Math.max(1, Math.ceil(Array.from(text).length / 150)) : 1;
+    const deadline = setTimeout(() => controller.abort(), chunks * 300000 + 15000);
     try {
       const response = await fetch("/api/render", {method:"POST", headers:{"Content-Type":"application/json"},
         body:JSON.stringify({text,voice,regenerate,speed:settings.speed,volume:settings.volume}), signal:controller.signal});

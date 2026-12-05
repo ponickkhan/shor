@@ -5,40 +5,19 @@ Run commands from the checkout containing `studio.py`. Python 3.11 is the tested
 | Install | When needed |
 | --- | --- |
 | Python 3.11 and a recent Firefox or Chromium browser | Editor, local projects and WAV export |
-| `requirements.txt` | CPU Bengali speech |
-| `requirements-piper.txt` and Bengali Piper model | Optional neural preset |
-| `requirements-personal.txt`, model weights, microphone and Node on PATH | Apple Silicon personal voice and whole-script jobs |
-| LAME executable on PATH | Optional MP3 export |
-| FFmpeg and macOS Google Chrome | Optional synthetic microphone enrollment test |
-| Node and `requirements-dev.txt` with Chromium | Development and browser regression tests |
+| Piper and the Bengali model | Installed by `--setup-voices` for CPU narration |
+| Personal engine and microphone | Optional private voice enrollment |
+| LAME executable | Optional MP3 export |
 
-## Start the editor
+## Launch
 
-On macOS or Linux:
+Run `python3 studio.py --setup-voices` (Windows: `py -3.11 studio.py --setup-voices`). First-time setup needs internet to install the runtime and download the model. Later, run `python3 studio.py` and open the printed address. The Mac launcher checks setup automatically.
 
-```sh
-python3.11 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-python3.11 studio.py
-```
-
-On Windows PowerShell:
-
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-py -3.11 studio.py
-```
-
-Use the address printed in the terminal, normally `http://127.0.0.1:8766/`. Leave the terminal open and use Ctrl+C to stop the server. On macOS the included **Start personal studio.command** also runs the launcher. It detects an installed personal engine automatically. For a preview that only uses demo tones, skip the virtual environment and dependency installation in a fresh checkout.
-
-## Confirm the installation
-
-Choose **Full script → Script voice**. The Bengali CPU presets appear after the startup speech probe succeeds. Generate “আজ একটা নতুন রিল বানাব। এবার শুনি।” and click **Play full script**. Edit the second line, generate that line again, then choose **Export → Single mix → WAV**. Two numbered clips and one mixed WAV are available through the local server. Follow the [voice guide](voices.md) for neural or personal narration.
+Create a project, type “আজ একটা নতুন গল্প শুনব। এবার শুরু করি।” and choose **Generate script**. Listen with **Play full script**, then choose **Export → Single mix → WAV**.
 
 ## Common setup issues
 
-- **Only Demo tone appears.** Run `.venv/bin/python tests/worker_checks.py` (use the Windows environment's Python on Windows). Check that pip installed the loader for your Python and architecture, then restart the server. A previously running server keeps its original voice list.
+- **No studio narrators appear.** Stop the running studio, run setup again and reopen the editor. Setup checks each model file and retries incomplete downloads.
 - **The port is occupied.** Stop the old process in its terminal, or run `python3 studio.py --preset --port 8770`. Each browser origin, including its port, has its own project.
 - **MP3 is disabled.** Install LAME (on macOS, `brew install lame`), confirm `lame --version` in the launching terminal, then restart and reload. WAV needs no external encoder.
 - **The enrollment page or personal voice is unavailable.** Follow [personal voice setup](voices.md). Start the personal server, enable microphone access for localhost, and use the browser profile in which you enrolled.
@@ -47,7 +26,7 @@ Choose **Full script → Script voice**. The Bengali CPU presets appear after th
 
 ## Test a checkout
 
-Install the CPU speech dependency first. Then run:
+Install the narrator pack first. Then run:
 
 ```sh
 .venv/bin/python -m pip install -r requirements-dev.txt

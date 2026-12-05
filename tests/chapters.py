@@ -47,7 +47,7 @@ def main():
             page.goto(url + "/editor.html")
             expect(page.locator("#source")).to_be_editable()
             page.fill("#title","Chapter test")
-            page.select_option("#voice","tone")
+            page.select_option("#voice","bn-arko")
             page.fill("#source","First chapter.")
             page.click("#generate")
             expect(page.locator("#playAll")).to_be_enabled()

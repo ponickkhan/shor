@@ -2,22 +2,21 @@
 
 Set up the basic editor first. The personal engine below was tested on an Apple Silicon Mac with Python 3.11 and Node on PATH. Model installation is a separate, opt-in download.
 
-## Local neural voice audition
+## Built-in Bengali narrators
 
-Select **বাংলা · Neural** on a segment to render new narration. Common editing terms receive Bangla spoken forms in the synthesis adapter while the visible script retains its spelling.
+Run `python3 studio.py --setup-voices` once (Python 3.11). In a project, choose **Voices**, select a narrator, then **Preview** to hear your script. The pack runs on CPU without microphone enrollment.
 
-The Mac installation uses piper-tts 1.8.0 and rhasspy/piper-voices revision e9ab671, file bn/bn_BD/google/medium/bn_BD-google-medium.onnx (SHA-256 825dd8c2315957e0287a14b9744eca1852a688bc369ae33cf8d005b28d9e4ab1). The adjacent JSON configuration and MODEL_CARD are kept unchanged in models/bn-piper. Preset 02194 is present in the Bangladesh subset of Google OpenSLR 37. The model card credits OpenSLR 37 under CC BY-SA 4.0 and CMU Indic under the included CMU license. This is a local listening trial. Commercial voice and hosting clearance are pending.
+Meghla (মেঘলা) and Anirban (অনির্বাণ) are Shor’s names for the female and male readers from Sulabh Katiyar’s [Indic Tiny TTS Bengali](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-bengali). It uses about 36 hours of Bengali studio recordings from [AI4Bharat Rasa](https://huggingface.co/datasets/ai4bharat/Rasa) by Praveen Srinivasa Varadhan, Ashwin Sankar, Giri Raju and Mitesh M. Khapra. These are Indian Bengali readings. The acoustic model and source recordings use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Vocos uses the MIT license. The pinned local pack includes the full upstream notices. Shor runs the original ONNX weights on CPU and resamples their 24 kHz output for the editor.
 
-To reproduce the audition on another machine with the same project source, install the optional package in its venv and download these exact three files.
+The three Piper names correspond to distinct speaker embeddings in the [Bengali Piper model](https://huggingface.co/rhasspy/piper-voices/tree/e9ab671f2a0e50a701b34361136ba3e6a3a9eb0c/bn/bn_BD/google/medium). Nira uses `rm`, Arko uses `00737`, and Tuli uses `4811`. The model covers Bengali from Bangladesh and India. Each demo reads the same original passage. Project speed, volume and pronunciation settings also apply to these narrators.
 
-```sh
-.venv/bin/python -m pip install -r requirements-piper.txt
-mkdir -p models/bn-piper
-for file in MODEL_CARD bn_BD-google-medium.onnx.json bn_BD-google-medium.onnx; do
-  curl -fL "https://huggingface.co/rhasspy/piper-voices/resolve/e9ab671/bn/bn_BD/google/medium/$file" -o "models/bn-piper/$file"
-done
-.venv/bin/python studio.py
-```
+The upstream model card credits Google’s [OpenSLR 37](https://www.openslr.org/37/) recordings under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and [CMU Indic](http://festvox.org/cmu_indic/index.html) under its included license. Setup downloads the unmodified model, configuration and full notices at revision `e9ab671f2a0e50a701b34361136ba3e6a3a9eb0c`. Shor uses Piper 1.8.0 and supplies the names, delivery settings and synthesized demos. The [Speech-data preview](https://huggingface.co/datasets/Speech-data/bengali-speech-dataset) is marked CC BY-NC-ND 4.0 and was excluded.
+
+## Bangladesh Bangla
+
+Install with `python3 studio.py --setup-bangladesh`. The optional pack uses a dedicated Python environment, the 3.75 GB [Bangla Parler checkpoint](https://huggingface.co/Tanmoyshome/bn-parler-tts), and the FLAN-T5 description tokenizer. The checkpoint was fine-tuned on [SUST-CSE-Speech’s SUBAK.KO Bangladeshi Bangla corpus](https://huggingface.co/datasets/SUST-CSE-Speech/SUBAK.KO). The model card lists Apache 2.0 and the corpus card lists CC BY 4.0.
+
+Select **Mrittika** or **Sajid** and preview your line. These names label female and male delivery prompts. The model can vary in timbre between sentences. Commas and question marks are passed through to synthesis, and numeric forms are expanded for reading. Project and line pronunciation overrides apply before synthesis. The first render loads the model from disk. Subsequent sessions work offline.
 
 ## Personal voice trial on Apple Silicon
 
@@ -52,7 +51,7 @@ python3.11 -m venv .own-venv
 
 Both verification and narration run with Hugging Face offline mode enabled. The editor accepts personal voice requests on loopback. Keep this experimental single-user instance private. Account-level access recovery if browser cookies were cleared: run `.venv/bin/python -c 'import personal_voice; personal_voice.forget()'` only when you intend to delete the enrollment and start again.
 
-The Episode 6 option is specific to an existing local reference. A fresh checkout uses **My voice** after enrollment. Node must be on the launching terminal’s PATH for full-script personal jobs. Check with `node --version`.
+The Rafi option is specific to an existing local reference. A fresh checkout uses **My voice** after enrollment. Node must be on the launching terminal’s PATH for full-script personal jobs. Check with `node --version`.
 
 The enrollment test uses a temporary profile and a synthesized microphone fixture. It needs Google Chrome in the macOS Applications folder and FFmpeg on PATH (check `ffmpeg -version`). Run:
 

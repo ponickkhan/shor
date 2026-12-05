@@ -7,9 +7,10 @@ const generationHistory = (() => {
   const dates = new Intl.DateTimeFormat(undefined, {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"});
   let shown, entries, active, locked, scriptText, previewButton, objectURL;
 
-  function record(row, time, settings={}) {
+  function record(row, time, settings={}, reading=row.text) {
     const take = {id:crypto.randomUUID(), time, text:row.text, voice:row.voice,
       speed:settings.speed ?? 1, volume:settings.volume ?? 1, clip:row.clip, remote:row.remote, frames:row.frames};
+    if (reading !== row.text) take.reading = reading;
     row.takes = [take, ...(row.takes || [])];
     row.takeId = take.id;
   }
@@ -137,6 +138,13 @@ const generationHistory = (() => {
       words.textContent = take.text;
       words.dir = "auto";
       transcript.append(heading,words);
+      if (take.reading && take.reading !== take.text) {
+        const caption = document.createElement("small"), reading = document.createElement("p");
+        caption.textContent = "Read aloud";
+        reading.dir = "auto";
+        reading.textContent = take.reading;
+        transcript.append(caption,reading);
+      }
       const menu = popup(item,item.querySelector(".historyMore"),"Actions for " + label);
       if (index !== activeIndex) {
         const use = document.createElement("button");

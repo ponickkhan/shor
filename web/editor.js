@@ -2,12 +2,14 @@
 const $ = id => document.getElementById(id);
 const sample = "ভোরের নদীতে সবার আগে শোনা যায় দাঁড়ের শব্দ।\nকাছে একটা নৌকা, একটু দূরে মানুষের কথা।\nআমরা কিছুক্ষণ চুপ করে শুনলাম।";
 const demo = {id:"tone", name:"Demo tone", detail:"non-speech"};
-let voices = [demo], db, rev = 0, busy = false, conflict = false, selected = "", previewURL = "", previewVersion = 0;
+let legacyVoices = [demo];
+let voices = location.protocol === "file:" ? [demo] : [], db, rev = 0, busy = false, conflict = false, selected = "", previewURL = "", previewVersion = 0;
 const requestedProject=new URL(location.href).searchParams.get("project");
 const key=requestedProject ?? ProjectStore.last();
 let activeLine = "", playingFull = false, renderingLine = "", loopLine = "";
 let lineStarts = [], timeline = [], audibleLine = "";
-let freshTake=null, batchProgress=null;
+let freshTake=null, batchProgress=null, waitingForPlay=null;
+const queuedTakes = new Map();
 const outdated=new Set();
 const cues=cueNavigator($("cueList"),$("cueSearch"),$("noCues"),openFoundLine);
 function openFoundLine(id) {
@@ -25,9 +27,13 @@ $("title").onchange=()=>{
 };
 function voiceName(id) {
   if (project.voiceSettings?.[id]?.alias) return project.voiceSettings[id].alias;
-  if(id==="bn-personal-episode") return "Episode 6";
+  if(id==="bn-personal-episode") return "Rafi";
   if(id==="bn-personal") return "My voice";
-  return voices.find(v=>v.id===id)?.name || "Unavailable voice";
+  return (voices.find(v=>v.id===id) || legacyVoices.find(v=>v.id===id))?.name || "Unavailable voice";
+}
+function takeReading(row) {
+  const take = row.takes?.find(t => t.id === row.takeId);
+  return take?.reading ?? row.text;
 }
 async function checkTakes(){
   outdated.clear();
@@ -36,10 +42,10 @@ async function checkTakes(){
   if(!job || !rows.length || !personalVoice(rows[0].voice) || !rows.every(r=>r.voice===rows[0].voice)) return;
   try {
     const review=await jobRequest("/api/narrations/review",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({job,voice:rows[0].voice,segments:rows.map(r=>r.text)})});
+      body:JSON.stringify({job,voice:rows[0].voice,segments:rows.map(takeReading)})});
     if(project.download!==download || project.rows!==rows) return;
     if(review.replacement && !dirty() && rows.every((r,i)=>!r.clip && r.remote===download.replace(/audio\.wav$/,"segments/"+i+".wav"))) {
-      await finishJob(review.replacement);
+      await finishJob(review.replacement, rows.map(takeReading));
       say("Loaded the current narration · "+review.outdated.length+" updated takes.");
       return;
     }
@@ -67,6 +73,7 @@ document.addEventListener("keydown",event=>{
 });
 function setActive(id) {
   if(activeLine!==id){
+    if(waitingForPlay && waitingForPlay.id!==id) clearPreview();
     arranger.offset=0;
     if($("player").paused){
       const span=arranger.spans.find(s=>s.row.id===id);
@@ -173,22 +180,38 @@ function save() {
 }
 function addOptions(select, value) {
   select.replaceChildren();
-  for (const v of voices) {
+  const legacy = legacyVoices.find(v => v.id === value && !voices.some(current => current.id === value));
+  for (const v of legacy ? [...voices, legacy] : voices) {
     const name = voiceName(v.id);
     const option = new Option(name+" · "+v.detail,v.id);
     option.dataset.name = name;
     option.dataset.detail = v.detail;
     select.add(option);
   }
-  if (!voices.some(v=>v.id===value)) select.add(new Option("Unavailable preset",value));
+  if (!available(value)) select.add(new Option("Unavailable preset",value));
   select.value = value;
 }
-function available(id) { return voices.some(v => v.id === id); }
+function available(id) { return voices.some(v => v.id === id) || legacyVoices.some(v => v.id === id); }
+function setVoiceCatalog(catalog) {
+  voices = catalog.voices;
+  legacyVoices = [...(catalog.legacyVoices || []), demo];
+}
 const personalVoice = id => id==="bn-personal" || id==="bn-personal-episode";
 const ready = r => Boolean(r.clip || r.remote);
 const staleAudioLabel = "Audio out of date · Regenerate line";
 const needsRegeneration = row => Boolean(row.needsRegeneration || outdated.has(row.id));
+function canPlay(row) {
+  if (!row || dirty()) return false;
+  return ready(row) || (row.voicePending && valid(row) && available(row.voice) && !conflict &&
+    (!busy || queuedTakes.has(row)));
+}
+function assignVoice(row, voice) {
+  invalidate(row);
+  row.voice = voice;
+  row.voicePending = true;
+}
 function invalidate(r) {
+  delete r.voicePending;
   delete r.takeId;
   if (ready(r)) r.needsRegeneration = true;
   if(r.clip===freshTake)freshTake=null;
@@ -211,7 +234,7 @@ async function sourceClipFor(r) {
 function dirty() {return project.draft !== project.applied;}
 function valid(r) {return !!r.text.trim() && Array.from(r.text).length <= 1600;}
 function clearPreview() {
-  previewVersion++;clearTimeout(gapTimer);continuation=false;
+  waitingForPlay=null;previewVersion++;clearTimeout(gapTimer);continuation=false;
   hideWordOverlay();closeReader();loopLine="";$("player").loop=false;
   $("loopClip").setAttribute("aria-pressed","false");
   const previous=document.getElementById("line-"+audibleLine);
@@ -223,7 +246,9 @@ function clearPreview() {
   selected = ""; playingFull = false; previewURL = ""; $("now").textContent = "Timeline"; $("monitorVoice").textContent="";
   $("duration").textContent = "0:00"; 
 }
+window.addEventListener("pagehide", () => { if (waitingForPlay) clearPreview(); });
 async function listen(r,offset=0,sequence=false,repeat=false) {
+  if(!canPlay(r))return;
   if(!sequence)setActive(r.id);
   clearPreview(); continuation=sequence;const version = previewVersion;
   if(repeat){
@@ -232,6 +257,19 @@ async function listen(r,offset=0,sequence=false,repeat=false) {
     $("loopClip").setAttribute("aria-pressed","true");
   }
   try {
+    if (!ready(r)) {
+      waitingForPlay = r;
+      $("now").textContent = "Preparing " + voiceName(r.voice) + "…";
+      refreshTransport();refreshClock();
+      const queued = queuedTakes.get(r);
+      const success = await (queued ? queued.promise : renderTakes([r]));
+      if (version !== previewVersion) return;
+      waitingForPlay = null;
+      if (!success || !ready(r) || !project.rows.includes(r) || dirty() || conflict) {
+        clearPreview();refreshTransport();refreshClock();return;
+      }
+      offset = 0;
+    }
     const clip = await clipFor(r);
     const pcm = await AudioFiles.unpack(clip);
     if (version !== previewVersion) return;
@@ -246,7 +284,12 @@ async function listen(r,offset=0,sequence=false,repeat=false) {
   } catch (e) {if (version===previewVersion && e.name!=="AbortError") {clearPreview();say("Preview unavailable. "+e.message,true);}}
 }
 function update(changedRow) {
+  const tabTitle = (project.title?.trim() || "Untitled narration") + " — Shor Studio";
+  if (document.title !== tabTitle) document.title = tabTitle;
   studioNav.refreshTarget();
+  const readingVoice = (!$("linePanel").hidden && currentLine()?.voice) || project.voice;
+  $("fixReading").hidden = location.protocol === "file:" || readingVoice === "tone" || !available(readingVoice);
+  $("fixReading").disabled = busy || conflict || Boolean(project.pendingJob);
   editHistory.sync();
   chapterManager.lock(busy || conflict || Boolean(project.pendingJob));
   paintDraft();
@@ -271,8 +314,7 @@ function update(changedRow) {
   $("generate").disabled=busy || !project.draft.trim() || !available(project.voice);
   $("scriptFile").disabled=$("filePick").disabled=busy;
   ExportMenu.sync();
-  $("playAll").disabled=dirty() || !n || done!==n;
-  const hint=dirty()?"Apply the script edits to play the whole script.":done!==n?"Render pending lines to play the whole script.":!n?"Add a script to begin.":"";
+  const hint=dirty()?"Apply the script edits to play the whole script.":pending.length?(pending.some(r=>!canPlay(r))?"Render pending lines to play the whole script.":"Play with the selected voices."):!n?"Add a script to begin.":"";
   $("scopeHint").textContent=dirty()?"Unapplied edits":pending.length?pending.length+" pending":"";
   $("playAll").title=hint;
   refreshTransport();refreshClock();arranger.select(activeLine);
@@ -281,7 +323,12 @@ function update(changedRow) {
   $("voiceName").textContent=voiceName(project.voice);
   $("voiceDetail").textContent=voices.find(voice=>voice.id===project.voice)?.detail || "";
   $("voice").title=$("voice").selectedOptions[0]?.text || "Narration voice";
-  $("engineNote").textContent=!available(project.voice)?"This preset is unavailable. Run the speech setup in README, or choose a demo tone.":project.voice==="tone"?(voices.length>1?"Demo tones contain no speech. Choose a Bengali preset to hear spoken text.":"Demo tones contain no speech. For Bengali audio, run the local speech setup in README.")  :project.voice==="bn-personal-episode"?"Your Episode 6 reference · local synthetic narration":project.voice==="bn-personal"?"Your locally enrolled voice · synthetic narration":project.voice.startsWith("bn-piper-")?"Piper · local neural Bengali. Includes spoken forms for common English editing terms.":"eSpeak NG · synthetic Bengali. A robotic voice for timing and corrections.";
+  $("engineNote").textContent = !available(project.voice) ? "Voice unavailable. To install the studio narrators, run python3 studio.py --setup-voices."
+    : project.voice === "tone" ? "Demo tones contain no speech."
+    : project.voice === "bn-personal-episode" ? "Rafi · your private Episode 6 reference"
+    : project.voice === "bn-personal" ? "Your locally enrolled voice"
+    : legacyVoices.some(v => v.id === project.voice) ? "Legacy voice · saved with this project"
+    : "Bengali studio narrator · generated on this device";
   const visibleRows=changedRow ? [changedRow] : rows;
   for (const r of visibleRows) {
     const card=document.getElementById("line-"+r.id), blocked=busy||dirty();
@@ -318,7 +365,7 @@ function conversionLabel(state,row) {
 function changeLineVoice(row,value) {
   if(!row || busy || dirty() || row.voice===value || !available(value))return;
   editHistory.record("line voice");
-  row.voice=value;invalidate(row);
+  clearPreview();assignVoice(row,value);
 
   update(row);save();
 }
@@ -407,6 +454,7 @@ function renderList() {
 }
 async function renderTakes(rows,{regenerate=false}={}) {
   if (busy || dirty()) return;
+  for (const row of rows) queuedTakes.set(row, Promise.withResolvers());
   busy=true;update();
   let r, captured=false;
   freshTake=null;
@@ -420,20 +468,28 @@ async function renderTakes(rows,{regenerate=false}={}) {
       renderingLine=r.id;
       update(r);say("Generating line "+idx+"…");
       const settings = project.voiceSettings?.[r.voice] || {};
-      const clip=await AudioFiles.synth(r.text,r.voice,regenerate,settings);
+      const reading = spokenReading(r.text,settings.pronunciations);
+      const clip=await AudioFiles.synth(reading,r.voice,regenerate,settings);
       await AudioFiles.unpack(clip);
       if(selected===r.id)clearPreview();
       if(!captured){editHistory.record("rendered takes");captured=true;}
       invalidate(r);r.clip=clip;delete r.needsRegeneration;
-      generationHistory.record(r, Date.now(), settings);
+      generationHistory.record(r, Date.now(), settings, reading);
       if(batchProgress)batchProgress.done++;
       else freshTake=clip;
       arranger.analyse(r);renderingLine="";save();update(r);
+      queuedTakes.get(r).resolve(true);
     }
     say(rows.length===1?"Take ready to listen.":rows.length+" takes rendered.");
     return true;
   } catch (e) {say("Segment "+(project.rows.indexOf(r)+1)+" could not render. "+e.message,true);}
-  finally {batchProgress=null;renderingLine="";busy=false;update();}
+  finally {
+    for (const row of rows) {
+      queuedTakes.get(row).resolve(false);
+      queuedTakes.delete(row);
+    }
+    batchProgress=null;renderingLine="";busy=false;update();
+  }
 }
 $("source").oninput=()=>{if(project.draft===$("source").value)return;editHistory.record("script text",$("source"));if($("player").getAttribute("src"))clearPreview();project.draft=$("source").value;say();update();save();};
 $("undo").onclick=()=>{editHistory.record("discarded draft");project.draft=project.applied;$("source").value=project.draft;say();update();save();};
@@ -466,9 +522,14 @@ function applyScript() {
 }
 $("split").onclick=()=>{if(applyScript()) view(true);};
 $("voice").onchange=()=>{
-  if(project.voice!==$("voice").value)editHistory.record("script voice");
-  project.voice=$("voice").value;update();save();
-  say("Default saved for new segments. Use each segment’s preset to change its voice.");
+  const previous = project.voice, voice = $("voice").value;
+  if (voice === previous || busy || conflict) return;
+  editHistory.record("script voice");
+  clearPreview();
+  project.voice = voice;
+  for (const row of project.rows) if (row.voice === previous) assignVoice(row, voice);
+  update();save();
+  say("Script voice changed. Press Play to hear it.");
 };
 $("renderAll").onclick=()=>renderTakes(project.rows.filter(r=>!ready(r)));
 $("filePick").onclick=()=>$("scriptFile").click();
@@ -507,7 +568,7 @@ async function retainProjectAudio(){
     return true;
   }catch{return false;}
 }
-async function finishJob(job) {
+async function finishJob(job, readings = project.pendingJob?.readings) {
   while(job.status==="queued" || job.status==="rendering") {
     batchProgress={done:job.done,total:job.total};
     arranger.select(activeLine);
@@ -531,7 +592,7 @@ async function finishJob(job) {
     delete r.needsRegeneration;delete r.peaks;delete r.wordTimes;arranger.failed.delete(r);
     r.clip=null;r.voice=renderedVoice;r.remote=remote;r.frames=job.frames?.[i];
     if(r.trim && (!r.frames || ClipTrim.length(r)<1))delete r.trim;
-    if (!reused) generationHistory.record(r, completedAt, job);
+    if (!reused) generationHistory.record(r, completedAt, job, readings?.[i]);
   });
   project.download=job.download_url;save();
   renderList();view(true);
@@ -548,7 +609,7 @@ $("generate").onclick=async()=>{
     const settings = project.voiceSettings?.[project.voice];
     const pending = project.rows.filter(r => {
       const take = r.takes?.find(t=>t.id===r.takeId);
-      return !ready(r) || (take?.speed ?? 1) !== (settings?.speed ?? 1) || (take?.volume ?? 1) !== (settings?.volume ?? 1);
+      return !ready(r) || (take?.reading ?? r.text) !== spokenReading(r.text,settings?.pronunciations) || (take?.speed ?? 1) !== (settings?.speed ?? 1) || (take?.volume ?? 1) !== (settings?.volume ?? 1);
     });
     if(pending.length) await renderTakes(pending);
     else say("Narration ready.");
@@ -560,20 +621,26 @@ async function generatePersonal(voiceId) {
   if(busy || dirty()) return;
   busy=true;update();
   try {
+    const settings = project.voiceSettings?.[voiceId] || {};
+    const readings = project.rows.map(row => spokenReading(row.text,settings.pronunciations));
+    const corrected = readings.some((text,i)=>text !== project.rows[i].text) ? readings : undefined;
     const job=await jobRequest("/api/narrations",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({script:project.applied,voice:voiceId,speed:project.voiceSettings?.[voiceId]?.speed,volume:project.voiceSettings?.[voiceId]?.volume})});
-    project.pendingVoice=voiceId;project.pendingJob=job;save();await finishJob(job);
+      body:JSON.stringify({script:project.applied,voice:voiceId,speed:settings.speed,volume:settings.volume,readings:corrected})});
+    project.pendingVoice=voiceId;project.pendingJob={...job,readings:corrected};save();await finishJob(job);
   } catch(e){say(e.message,true);save();}
   finally{batchProgress=null;busy=false;update();}
 }
-$("playAll").onclick=()=>playFrom(project.rows[0],0,true);
+$("playAll").onclick=()=>{
+  if(waitingForPlay && continuation){clearPreview();refreshTransport();refreshClock();return;}
+  playFrom(project.rows[0],0,true);
+};
 $("loopClip").onclick=()=>{
   if(loopLine){clearPreview();refreshTransport();return;}
   const row=currentLine();
-  if(row && ready(row) && !dirty()) listen(row,0,false,true);
+  if(canPlay(row)) listen(row,0,false,true);
 };
 async function playFrom(row,offset=0,forceFull=false){
-  if(!row||!ready(row)||dirty())return;
+  if(!canPlay(row))return;
   if(project.rows.some(r=>!ready(r)) || (!forceFull && !playingFull && !singleMix()))return listen(row,offset,true);
   const existing=playingFull && timeline.length && Number.isFinite($("player").duration);
   try{
@@ -774,7 +841,7 @@ $("player").addEventListener("timeupdate",showPosition);
 $("player").addEventListener("ended",()=>{
   if(!continuation || !selected)return;
   const node=arranger.nodes.get(selected),next=project.rows[(node?.index??-2)+1];
-  if(!next || !ready(next))return;
+  if(!canPlay(next))return;
   gapTimer=setTimeout(()=>listen(next,0,true),AudioFiles.gapAfter(node.row)/AudioFiles.rate*1000/$("player").playbackRate);
 });
 $("locate").onclick=()=>{
@@ -787,17 +854,23 @@ function currentLine() {
 }
 function refreshTransport() {
   const index = project.rows.findIndex(r=>r.id===activeLine);
-  const usable = i => !dirty() && project.rows[i] && ready(project.rows[i]);
-  const fullAction = playingFull ? "Restart full script" : "Play full script";
+  const usable = i => canPlay(project.rows[i]);
+  const waitingForScript = Boolean(waitingForPlay && continuation);
+  $("playAll").disabled = !waitingForScript && (!project.rows.length || dirty() || !project.rows.every(canPlay));
+  $("playAll").setAttribute("aria-busy", String(waitingForScript));
+  const fullAction = waitingForScript ? "Cancel playback when ready" : playingFull ? "Restart full script" : "Play full script";
   $("playAll").setAttribute("aria-label",fullAction);
-  $("playAll").dataset.tip = $("playAll").title || fullAction;
+  $("playAll").dataset.tip = waitingForScript ? fullAction : $("playAll").title || fullAction;
   $("playAll").classList.toggle("isFull",playingFull);
   $("loopClip").disabled=!loopLine && (busy || !usable(index));
   $("loopClip").dataset.tip=loopLine?"Stop looping this line":"Loop selected line";
-  $("auditionTake").disabled=$("lineListen").disabled=busy || !usable(index);
+  const line = project.rows[index];
+  const waiting = waitingForPlay && waitingForPlay === line;
+  $("auditionTake").disabled=$("lineListen").disabled=!usable(index) || (busy && !queuedTakes.has(line));
+  for (const button of [$("auditionTake"), $("lineListen")]) button.setAttribute("aria-busy", String(Boolean(waiting)));
   const listening=!$("player").paused && selected===activeLine && !playingFull;
   const newTake=!busy && usable(index) && freshTake && project.rows[index].clip===freshTake;
-  const listenLabel=listening?"Pause selected line":newTake?"Play new take":"Listen to selected line";
+  const listenLabel=waiting?"Cancel playback when ready":listening?"Pause selected line":newTake?"Play new take":"Listen to selected line";
   $("lineListen").toggleAttribute("data-fresh",Boolean(newTake && !listening));
   $("lineListen").setAttribute("aria-label",listenLabel);
   $("lineListen").dataset.listening=String(listening);
@@ -805,11 +878,12 @@ function refreshTransport() {
   $("auditionTake").setAttribute("aria-label",listenLabel);
   $("previous").disabled=!usable(index-1);
   $("next").disabled=!usable(index+1);
-  $("toggle").disabled=!$("player").getAttribute("src") && !usable(index) && $("playAll").disabled;
+  $("toggle").disabled=!waitingForPlay && !$("player").getAttribute("src") && !usable(index) && $("playAll").disabled;
 }
 $("auditionTake").onclick=$("lineListen").onclick=()=>{
   const player=$("player"), line=currentLine();
-  if(!line || !ready(line) || dirty() || busy)return;
+  if(waitingForPlay === line && line){clearPreview();refreshTransport();refreshClock();return;}
+  if(!canPlay(line) || (busy && !queuedTakes.has(line)))return;
   if(selected===line.id && !playingFull && !player.paused)player.pause();
   else {if(line.clip===freshTake)freshTake=null;listen(line);refreshTransport();}
 };
@@ -817,14 +891,15 @@ for(const event of ["play","pause","ended","emptied"])$("player").addEventListen
 function stepLine(delta) {
   const index=project.rows.findIndex(r=>r.id===activeLine);
   const r=project.rows[index+delta];
-  if(!r || !ready(r) || dirty()) return;
+  if(!canPlay(r)) return;
   view(true);
   document.getElementById("line-"+r.id).scrollIntoView({block:"nearest"});
   listen(r);
 }
 refreshClock=mountTransport({player:$("player"), toggle:$("toggle"), previous:$("previous"), next:$("next"),
   replayEnded:()=>{if(selected && !$("playAll").disabled){$("playAll").click();return true;}return false;},
-  start:()=>{const r=currentLine(); if(r && ready(r) && !dirty()) playFrom(r,arranger.offset); else $("playAll").click();},
+  waiting:()=>Boolean(waitingForPlay),
+  start:()=>{if(waitingForPlay){clearPreview();refreshTransport();refreshClock();return;}const r=currentLine(); if(canPlay(r)) playFrom(r,arranger.offset); else $("playAll").click();},
   idlePosition:()=>({duration:arranger.total||0,time:arranger.position||0,blocked:busy||dirty()}),
   projectSpans:loaded=>(!loaded || playingFull) ? arranger.spans : null,
   intervalAt:time=>arranger.spanAt(time),
@@ -850,8 +925,8 @@ async function loadVoices() {
   if(location.protocol==="file:")return;
   try {
     const response=await fetch("/api/voices",{signal:AbortSignal.timeout(8000)});
-    if(response.ok)voices=[...(await response.json()).voices,demo];
-  }catch{ /* Offline editing uses the demo tone. */ }
+    if(response.ok)setVoiceCatalog(await response.json());
+  }catch{ /* Saved projects can still open while the local speech server is offline. */ }
 }
 async function init() {
   window.shorOpening?.start();window.shorOpening?.stage("Opening your saved script");
@@ -862,7 +937,7 @@ async function init() {
     db=await ProjectStore.connect();
     previous=ProjectStore.valid(key) ? await read() : null;
     if(!previous && key!=="current"){
-      location.replace("index.html");return;
+      location.replace("projects.html");return;
     }
     ProjectStore.remember(key);
     if(!requestedProject && location.protocol!=="file:"){const url=new URL(location.href);url.searchParams.set("project",key);history.replaceState(null,"",url);}
@@ -882,15 +957,14 @@ async function init() {
   }
   window.shorOpening?.stage("Finding local voices");
   await voiceRequest;
-  const defaultVoice=voices.find(v=>v.id.startsWith("bn-piper-"))?.id
-    || voices.find(v=>v.id!=="tone" && !personalVoice(v.id))?.id || voices[0].id;
+  const defaultVoice=voices.find(v=>!personalVoice(v.id))?.id || voices[0]?.id || "bn-nira";
   if(!previous){
     project.voice=defaultVoice;project.rows=splitScript(sample).map(t=>row(t,defaultVoice));save();
   }else if(!project.voice)project.voice=defaultVoice;
   $("followScript").setAttribute("aria-pressed",String(project.followScript!==false));
   arranger.setTrackHeight(!!project.compactTrack);
   $("title").value=project.title || "Untitled narration";
-  $("projectsLink").href=location.protocol==="file:" ? "index.html" : "./";
+  $("projectsLink").href="projects.html";
   $("seriesPath").hidden=!project.series;
   $("projectSeries").textContent=project.series || "";
   if(project.series)$("projectSeries").href=$("projectsLink").getAttribute("href")+"?series="+encodeURIComponent(project.series);

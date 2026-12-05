@@ -1,7 +1,7 @@
 "use strict";
 
 // Keep the media element authoritative for time, seek and playback state.
-function mountTransport({player, toggle, previous, next, start, replayEnded, step, idlePosition, projectSpans, intervalAt, cueAt}) {
+function mountTransport({player, toggle, previous, next, start, waiting, replayEnded, step, idlePosition, projectSpans, intervalAt, cueAt}) {
   const el = id => document.getElementById(id);
   const seek = el("seek"), speed = el("speed");
   function clock(seconds) {
@@ -89,7 +89,8 @@ function mountTransport({player, toggle, previous, next, start, replayEnded, ste
     seek.parentElement.style.setProperty("--played", percent);
     el("elapsed").textContent = clock(time);
     el("duration").textContent = clock(duration);
-    toggle.setAttribute("aria-label", player.paused ? "Play audio" : "Pause audio");
+    toggle.setAttribute("aria-busy",String(waiting()));
+    toggle.setAttribute("aria-label", waiting() ? "Cancel playback when ready" : player.paused ? "Play audio" : "Pause audio");
     toggle.dataset.playing = String(!player.paused);
     rail.dataset.empty = String(!end);
     stamp.textContent = clock(time);

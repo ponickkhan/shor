@@ -1,5 +1,6 @@
 .venv/
 .own-venv/
+.bd-venv/
 models/
 __pycache__/
 *.log
@@ -8,6 +9,13 @@ web/episode-six-opening/
 
 # Local renders, listening trials and personal voice material
 *.wav
+!web/narrator-samples/bn-meghla.wav
+!web/narrator-samples/bn-anirban.wav
+!web/narrator-samples/bn-bd-mrittika.wav
+!web/narrator-samples/bn-bd-sajid.wav
+!web/narrator-samples/bn-nira.wav
+!web/narrator-samples/bn-arko.wav
+!web/narrator-samples/bn-tuli.wav
 *.mp3
 *.m4a
 *.flac

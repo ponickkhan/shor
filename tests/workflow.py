@@ -61,8 +61,12 @@ def run():
                 apply = page.get_by_role("button",name="Edit lines")
                 export = page.locator("#export")
                 ready_to_play = page.locator("#playAll")
+                expect(page.locator("#voice")).to_have_value("bn-nira")
+                options = page.locator("#voice option").evaluate_all("options => options.map(o => o.value)")
+                expected = ["bn-nira","bn-arko","bn-tuli","bn-meghla","bn-anirban"]
+                assert options in (expected, expected + ["bn-bd-mrittika","bn-bd-sajid"])
                 page.click("#voiceButton")
-                page.locator('#voiceMenu [data-value="bn-steady"]').click()
+                page.locator('#voiceMenu [data-value="bn-arko"]').click()
                 expect(page.locator("#voiceButton")).to_be_focused()
                 source.fill(SCRIPT)
                 apply.click()
@@ -127,7 +131,7 @@ def run():
                 expect(stale_clips).to_have_count(1)
                 expect(ready_to_play).to_be_disabled()
                 page.unroute("**/api/render")
-                page.locator("#lineVoice").select_option("bn-brisk")
+                page.locator("#lineVoice").select_option("bn-tuli")
                 page.locator("#renderClip").click()
                 expect(ready_to_play).to_be_enabled()
                 expect(stale_clips).to_have_count(0)
@@ -164,7 +168,7 @@ def run():
                 page.reload()
                 expect(ready_to_play).to_be_enabled()
                 assert cards.first.locator(".words").input_value() == EDIT
-                assert page.locator("#lineVoice").input_value() == "bn-brisk"
+                assert page.locator("#lineVoice").input_value() == "bn-tuli"
                 page.click("#historyExpand")
                 versions.last.locator(".historyMore").click()
                 versions.last.get_by_role("button",name="Restore text and Take 1").click()
@@ -199,6 +203,24 @@ def run():
                 assert pcm == pause.join([before[2],replacement,before[1]])
                 assert len(requests)==3
                 print(f"PASS speech · 3 takes, worker failure/retry, selective rerender, reload, reorder, exact WAV ({len(pcm)//2} frames)")
+                # Accept the exact audition, retain the spelling and previous take.
+                line = cards.nth(1).locator(".words")
+                line.click()
+                line.evaluate("f=>f.setSelectionRange(0,f.value.indexOf(' '))")
+                page.click("#fixReading")
+                booth=page.frame_locator("iframe[name=voice-booth]")
+                expect(booth.locator('[data-field="written"]')).to_have_value(EDIT.split()[0])
+                booth.locator('[data-field="spoken"]').fill("হিসাব")
+                expect(booth.locator("#practiceLine")).to_have_value(EDIT)
+                with page.expect_response("**/api/render") as response:
+                    booth.locator("#hearReading").click()
+                corrected = waveform(response.value.body())
+                booth.locator("#keepReading").click()
+                expect(line).to_be_visible()
+                expect(line).to_have_value(EDIT)
+                assert listen_and_capture(page,cards.nth(1)) == corrected
+                assert page.evaluate("takeReading(currentLine())") == EDIT.replace(EDIT.split()[0],"হিসাব",1)
+                expect(page.locator("#historyList li")).to_have_count(4)
                 # Check narrow layout and interact with every part of the single-column flow.
                 page.set_viewport_size({"width":390,"height":844})
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -210,15 +232,15 @@ def run():
                 page.click("#lineVoiceButton")
                 menu=page.locator("#lineVoiceMenu")
                 expect(menu.get_by_role("menuitemradio",checked=True)).to_be_focused()
-                menu.locator('[data-value="tone"]').click()
-                expect(page.locator("#lineVoice")).to_have_value("tone")
+                menu.locator('[data-value="bn-nira"]').click()
+                expect(page.locator("#lineVoice")).to_have_value("bn-nira")
                 page.locator("#renderClip").click()
                 expect(ready_to_play).to_be_enabled()
                 page.click("#openExport")
                 with page.expect_download() as dl:
                     export.click()
-                assert dl.value.suggested_filename=="shor-includes-demo-tones.wav"
-                print("PASS mobile viewport · change preset, render demo tone, export labeled mixed WAV")
+                assert dl.value.suggested_filename=="shor-voice-over.wav"
+                print("PASS mobile viewport · change preset, render studio narrator, export mixed WAV")
                 assert not errors, errors
                 # Direct-file preview with no server, network, or speech dependency.
                 offline = browser.new_context(offline=True)

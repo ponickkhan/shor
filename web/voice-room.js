@@ -4,7 +4,12 @@ const voiceRoom = (() => {
   const host = window.parent !== window && window.parent.studioWorkspace;
   document.body.classList.toggle("voiceSidebar",Boolean(host));
   const preview = get("voiceDetail"), audio = get("voiceAudio"), play = get("voicePlay");
+  get("boothBack").hidden = window !== window.top || location.hash !== "#record";
   const fallbackSample = get("sampleText").textContent;
+  function auditionText(voice) {
+    return voice.startsWith("bn-bd-") ? "আজ বিকেলে ধানমন্ডি যাব। আপনি কি ১৫ মিনিট আগে আসতে পারবেন?" : fallbackSample;
+  }
+  let previewTake;
   let selected = "", audioURL = "", audition = 0, request, renderedText = "";
   if (host) {
     get("presetLabel").textContent = "Explore voices";
@@ -34,18 +39,21 @@ const voiceRoom = (() => {
 
   function stopPreview() {
     audition++;
+    previewTake = null;
+    get("keepReading").hidden = true;
     request?.abort(); request = null;
     audio.pause(); audio.removeAttribute("src"); audio.load();
     if (audioURL) URL.revokeObjectURL(audioURL);
     audioURL = ""; renderedText = "";
-    play.disabled = false;
+    for (const id of ["voicePlay","hearOriginal","hearReading"]) get(id).disabled = false;
     get("voiceMessage").textContent = "";
     setPlaybackState();
   }
   function setPlaybackState() {
     const playing = !audio.paused && !audio.ended;
-    play.dataset.playing = String(playing);
-    play.querySelector("span").textContent = playing ? "Pause" : "Preview";
+    play.dataset.playing = String(playing && previewTrigger === play);
+    for (const id of ["hearOriginal","hearReading"]) get(id).setAttribute("aria-pressed",String(playing && get(id) === previewTrigger));
+    play.querySelector("span").textContent = playing && previewTrigger === play ? "Pause" : "Preview";
     const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
     get("previewTime").textContent = duration ? Math.floor(audio.currentTime) + " / " + Math.ceil(duration) + " s" : "";
   }
@@ -67,6 +75,7 @@ const voiceRoom = (() => {
       return;
     }
     stopPreview(); selected = id;
+    if (!host) get("sampleText").textContent = auditionText(id);
     document.querySelectorAll(".row").forEach(row => {
       const active = row.dataset.voice === id;
       row.classList.toggle("selected", active);
@@ -88,6 +97,10 @@ const voiceRoom = (() => {
       get("voiceSpeed").value = (settings.speed ?? 1) * 100;
       get("voiceLevel").value = (settings.volume ?? 1) * 100;
       get("renderSettings").hidden = false;
+      get("pronunciationRules").replaceChildren();
+      for (const rule of settings.pronunciations || []) addReading(rule);
+      get("practiceLine").value = "";
+      get("pronunciationSettings").open = false;
       paintSettings();
     }
     if (host || narrow.matches) showLibrary(false);
@@ -102,6 +115,46 @@ const voiceRoom = (() => {
       input.setAttribute("aria-valuetext",label);
       input.style.setProperty("--fill", 100*(input.value-input.min)/(input.max-input.min)+"%");
     }
+  }
+  function addReading(rule = {}) {
+    const row = document.createElement("div");
+    row.className = "readingRule";
+    for (const [key, caption, hint] of [["written","Written","API"],["spoken","Say as","এ পি আই"]]) {
+      const label = document.createElement("label"), input = document.createElement("input");
+      label.textContent = caption;
+      input.dataset.field = key;
+      input.value = rule[key] || "";
+      input.maxLength = 120;
+      input.placeholder = hint;
+      input.dir = "auto";
+      label.append(input);
+      row.append(label);
+    }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Remove";
+    remove.onclick = () => { stopPreview(); row.remove(); get("addReading").focus(); };
+    row.append(remove);
+    get("pronunciationRules").append(row);
+    return row;
+  }
+  get("addReading").onclick = () => addReading().querySelector("input").focus();
+  get("pronunciationSettings").oninput = stopPreview;
+  function readingRules() {
+    const rules = [], seen = new Set();
+    for (const row of get("pronunciationRules").children) {
+      const [word, sound] = row.querySelectorAll("input");
+      const written = word.value.trim().normalize("NFC"), spoken = sound.value.trim();
+      if (!written && !spoken) continue;
+      if (!written || !spoken || seen.has(written)) {
+        get("pronunciationSettings").open = true;
+        (!written || seen.has(written) ? word : sound).focus();
+        throw Error(seen.has(written) ? "Each word needs only one reading." : "Enter both the written word and its pronunciation.");
+      }
+      rules.push({written,spoken});
+      seen.add(written);
+    }
+    return rules;
   }
   function renderSettings() {
     if (!host || get("renderSettings").hidden) return {};
@@ -180,28 +233,45 @@ const voiceRoom = (() => {
       if (version === libraryVersion) catalog.setAttribute("aria-busy","false");
     }
   }
-  play.onclick = async () => {
-    if (!audio.paused) { audio.pause(); return; }
-    const text = get("sampleText").textContent, version = ++audition;
+  let previewTrigger = play;
+  async function auditionReading(trigger) {
+    if (!audio.paused && previewTrigger === trigger) { audio.pause(); return; }
+    if (trigger !== previewTrigger) stopPreview();
+    previewTrigger = trigger;
+    const version = ++audition;
+    const lineId = host?.voiceContext?.().lineId;
     try {
+      const original = (trigger !== play && get("practiceLine").value.trim()) || get("sampleText").textContent;
+      const text = trigger === get("hearOriginal") ? original : spokenReading(original,readingRules());
+      if (trigger === get("hearReading") && text === original) throw Error("Use a test sentence containing the written word.");
       if (!audioURL || renderedText !== text) {
-        play.disabled = true; get("voiceMessage").textContent = "Preparing preview…";
+        trigger.disabled = true; get("voiceMessage").textContent = "Preparing preview…";
         request = new AbortController();
-        const res = await fetch("/api/render",{method:"POST",signal:request.signal,
-          headers:{"Content-Type":"application/json"},body:JSON.stringify({voice:selected,text,...renderSettings()})});
+        const settings = renderSettings();
+        const useSample = ["bn-nira","bn-arko","bn-tuli","bn-meghla","bn-anirban","bn-bd-mrittika","bn-bd-sajid"].includes(selected) && text === auditionText(selected)
+          && (settings.speed ?? 1) === 1 && (settings.volume ?? 1) === 1;
+        const res = useSample ? await fetch("narrator-samples/"+selected+".wav", {signal:request.signal})
+          : await fetch("/api/render",{method:"POST",signal:request.signal,
+            headers:{"Content-Type":"application/json"},body:JSON.stringify({voice:selected,text,...settings})});
         if (!res.ok) throw Error((await res.json()).error || "Couldn’t preview this voice.");
         const blob = await res.blob();
         if (version !== audition) return;
         if (audioURL) URL.revokeObjectURL(audioURL);
         audioURL = URL.createObjectURL(blob); renderedText = text;
+        const context = host?.voiceContext?.();
+        if (trigger === get("hearReading") && lineId && lineId === context.lineId && original === context.lineText) {
+          previewTake = {clip:blob,lineId,original,reading:text};
+          get("keepReading").hidden = false;
+        }
         audio.src = audioURL; audio.hidden = Boolean(host);
       }
       get("voiceMessage").textContent = "";
       if (audio.ended) audio.currentTime = 0;
       await audio.play();
     } catch(e) { if (version === audition) get("voiceMessage").textContent = e.message; }
-    finally { if (version === audition) { play.disabled = false; request = null; setPlaybackState(); } }
-  };
+    finally { if (version === audition) { trigger.disabled = false; request = null; setPlaybackState(); } }
+  }
+  for (const trigger of [play,get("hearOriginal"),get("hearReading")]) trigger.onclick = () => auditionReading(trigger);
   const canvas = get("scope"), pen = canvas.getContext("2d");
   let micContext, frame, start, levels = [], excerptAudio = null;
   const timeLabel = seconds => [Math.floor(seconds/60), Math.floor(seconds%60)].map(v=>String(v).padStart(2,"0")).join(":");
@@ -314,7 +384,7 @@ const voiceRoom = (() => {
   };
   window.updateVoiceTarget = () => {
     if (!host) return;
-    const context = host.voiceContext(), sample = context.sample || fallbackSample;
+    const context = host.voiceContext(), sample = context.sample || auditionText(selected);
     if (get("sampleText").textContent !== sample) {
       stopPreview();
       get("sampleText").textContent = sample;
@@ -344,16 +414,31 @@ const voiceRoom = (() => {
   };
   window.updateVoiceTarget();
   if (host) {
-    for (const link of [get("useVoice"),document.querySelector(".editorLink")]) {
+    window.openVoiceReading = ({id,word,sample}) => {
+      const row = [...document.querySelectorAll(".catalog .row[data-name]")].find(row=>row.dataset.voice === id);
+      if (!row) { showLibrary(true); get("voiceSearch").focus(); return; }
+      row.click();
+      if (preview.hidden || selected !== id) return;
+      get("pronunciationSettings").open = true;
+      get("practiceLine").value = sample;
+      const rules = [...get("pronunciationRules").children];
+      let edit = word ? rules.find(rule=>rule.querySelector("input").value.normalize("NFC") === word.normalize("NFC")) : null;
+      if (!edit && (word || !rules.length)) edit = addReading({written:word});
+      (edit?.querySelector(word ? '[data-field="spoken"]' : "input") || get("addReading")).focus();
+    };
+    for (const link of [get("useVoice"),get("keepReading"),document.querySelector(".editorLink")]) {
       link.onclick = async event => {
         event.preventDefault();
-        const id = link.id === "useVoice" ? selected : "bn-personal";
+        const editingVoice = link.id === "useVoice" || link.id === "keepReading";
+        const id = editingVoice ? selected : "bn-personal";
+        const take = link.id === "keepReading" ? previewTake : null;
+        if (link.id === "keepReading" && !take) return;
         if (!window.boothCanLeave()) return;
         try {
-          await host.applyVoice(id, link.id === "useVoice" ? {...renderSettings(),alias:get("voiceAlias").value.trim()} : undefined);
+          await host.applyVoice(id, editingVoice ? {...renderSettings(),alias:get("voiceAlias").value.trim(),pronunciations:readingRules()} : undefined,take);
           showLibrary(true);
         }
-        catch(e) { get(link.id === "useVoice" ? "voiceMessage" : "refStatus").textContent = e.message; }
+        catch(e) { get(editingVoice ? "voiceMessage" : "refStatus").textContent = e.message; }
       };
     }
   }

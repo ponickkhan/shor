@@ -9,29 +9,28 @@ Use Python 3.11 and a recent Firefox or Chromium browser. From a terminal with a
 ```sh
 git clone https://github.com/ponickkhan/shor.git
 cd shor
-python3 studio.py
+python3 studio.py --setup-voices
 ```
 
-Open **[Shor Studio on localhost](http://127.0.0.1:8766/)**. Open a project or choose **New project** to enter the editor. The first run offers **Demo tone** for testing the editor. For spoken Bengali on macOS or Linux, stop the server with Ctrl+C and run:
+Open **[Studio home](http://127.0.0.1:8766/)**, choose **Projects**, create a project, paste a Bangla script and choose **Generate script**. Nira is selected automatically. Open **Voices** to audition Meghla, Anirban, Arko or Tuli on your own text. A microphone and an account are optional.
 
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-python3 studio.py
-```
-
-Choose **সমান লয়** under **Full script**, paste a sentence such as “আজ আমরা একটা AI reel বানাব।”, then select **Generate script → Play full script**. The CPU preset has a synthetic timbre. The optional neural preset and personal voice use separate installations. Windows commands, prerequisites and troubleshooting are in the [setup guide](docs/setup.md).
+Setup installs the 77 MB Piper pack and the roughly 95 MB Indic Tiny TTS pack for Meghla and Anirban. Subsequent sessions run offline with `python3 studio.py`. The Mac launcher also checks the narrator pack. For setup details, see the [setup guide](docs/setup.md).
 
 ## Choose a voice
 
-| Voice | What you need |
-| --- | --- |
-| Demo tone | Python standard library. Exercises the timeline and export with non-speech audio. |
-| Bengali CPU presets | Base requirements and a supported eSpeak NG loader wheel. |
-| Bengali neural presets | Piper runtime plus a separately downloaded Bangladesh Bengali model and configuration. |
-| Your own voice | Experimental Apple Silicon setup with OmniVoice, Whisper, Node and a live microphone enrollment. After enrollment, record or import a short solo excerpt and audition it before using it for narration. |
+| Narrator | Delivery | Sample |
+| --- | --- | --- |
+| Meghla · মেঘলা | Female studio reader | [Listen](web/narrator-samples/bn-meghla.wav) |
+| Anirban · অনির্বাণ | Male studio reader | [Listen](web/narrator-samples/bn-anirban.wav) |
+| Mrittika · মৃত্তিকা | Bangladesh Bangla · female (optional pack) | [Listen](web/narrator-samples/bn-bd-mrittika.wav) |
+| Sajid · সাজিদ | Bangladesh Bangla · male (optional pack) | [Listen](web/narrator-samples/bn-bd-sajid.wav) |
+| Nira · নীরা | Measured storytelling | [Listen](web/narrator-samples/bn-nira.wav) |
+| Arko · অর্ক | Lower register, brisk explainer | [Listen](web/narrator-samples/bn-arko.wav) |
+| Tuli · তুলি | Bright conversational read | [Listen](web/narrator-samples/bn-tuli.wav) |
 
-For download commands, model versions and enrollment, see the [voice setup guide](docs/voices.md).
+For Bangladesh Bangla, run `python3 studio.py --setup-bangladesh` once, then choose **Mrittika** or **Sajid** in **Voices**. The optional model weighs 3.75 GB. Both voices run locally.
+
+The private Episode 6 reference appears as **Rafi** in its enrolled browser. To record another personal voice or review model credits, see the [voice guide](docs/voices.md).
 
 ## Make a voice-over
 

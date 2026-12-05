@@ -140,9 +140,15 @@ def render_line(text, key, regenerate=False, speed=1, volume=1):
         return take
 
 
-def start(script, key, speed=1, volume=1):
+def start(script, key, speed=1, volume=1, readings=None):
     global PROCESS
     parts = split(script)
+    if readings is not None:
+        if (not isinstance(readings, list) or len(readings) != len(parts)
+                or any(not isinstance(s, str) or not s.strip() or len(s) > 1600 for s in readings)
+                or sum(map(len, readings)) > MAX_CHARS):
+            raise ValueError("Provide one spoken reading per script line, up to 1,600 characters each and 100,000 in total.")
+        parts = readings
     if key not in (voice.VOICE, voice.EPISODE) or key == voice.EPISODE and not voice.has_episode():
         raise ValueError("The selected personal reference is unavailable.")
     with LOCK:

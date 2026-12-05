@@ -3,6 +3,19 @@
 const $ = id => document.getElementById(id);
 let db, projects = [], editing = null, importToken = 0;
 let initialSeries = new URL(location.href).searchParams.get("series");
+const requestedVoice = new URL(location.href).searchParams.get("voice");
+if (requestedVoice) {
+  const notice = $("voiceSelection");
+  notice.hidden = false;
+  notice.textContent = "Choose a project or create one to use this voice.";
+  fetch("/api/voices").then(response => response.json()).then(({voices}) => {
+    const selected = voices.find(voice => voice.id === requestedVoice);
+    if (selected) notice.textContent = "Choose a project or create one to use " + selected.name + ".";
+  }).catch(() => {});
+}
+function editorUrl(id) {
+  return ProjectStore.url(id) + (requestedVoice ? "&voice=" + encodeURIComponent(requestedVoice) : "");
+}
 const shortDate = new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"});
 const fullDate = new Intl.DateTimeFormat(undefined,{dateStyle:"long"});
 const byTitle = new Intl.Collator(undefined,{numeric:true,sensitivity:"base"});
@@ -19,7 +32,7 @@ function trackStatus(project) {
 function projectRow(project) {
   const link = document.createElement("a");
   link.className = "project";
-  link.href = ProjectStore.url(project.id);
+  link.href = editorUrl(project.id);
   const main = document.createElement("div");
   main.className = "project-main";
   const icon = document.createElement("span");
@@ -113,6 +126,10 @@ async function refresh() {
     $("seriesNames").replaceChildren(...names.map(name => new Option(name,name)));
     $("newProject").disabled = $("importProject").disabled = false;
     paint();
+    if (location.hash === "#new") {
+      history.replaceState(null,"",location.pathname+location.search);
+      compose(null);
+    }
   } catch {
     if (version === refreshVersion) {
       $("count").textContent = "Could not open local project storage.";
@@ -210,7 +227,7 @@ $("create").onsubmit = async event => {
       (row?.querySelector(".details") || document.querySelector("#collection input:checked")).focus();
     } else {
       const id = await ProjectStore.create(db,title,series,$("script").value);
-      location.assign(ProjectStore.url(id));
+      location.assign(editorUrl(id));
     }
   } catch (error) {
     $("formError").textContent = error.message || "Could not save this project. Try again.";

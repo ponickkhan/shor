@@ -5,15 +5,23 @@ import os
 import sys
 import wave
 import neural_voice
+import studio_narrators
+import bangladesh_voice
 
 VOICES = {
     **neural_voice.PRESETS,
+    **studio_narrators.PRESETS,
+    **bangladesh_voice.PRESETS,
     "bn-steady": {"name": "সমান লয়", "detail": "Steady · 155 wpm", "speed": 155, "pitch": 47},
     "bn-brisk": {"name": "দ্রুত লয়", "detail": "Brisk · 180 wpm", "speed": 180, "pitch": 55},
 }
 
 
 def synthesize(text, voice, speed=1, volume=1):
+    if voice in bangladesh_voice.PRESETS:
+        return bangladesh_voice.render(text, voice, speed, volume)
+    if voice in studio_narrators.PRESETS:
+        return studio_narrators.synthesize(text, voice, speed, volume)
     if voice in neural_voice.PRESETS:
         return neural_voice.synthesize(text, voice, speed, volume)
     from espeakng_loader import get_data_path, get_library_path
