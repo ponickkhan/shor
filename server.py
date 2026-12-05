@@ -18,10 +18,17 @@ STATIC = BASE / "web"
 SLOTS = threading.BoundedSemaphore(2)
 
 
-def render(text, voice, regenerate=False):
-    return subprocess.run([sys.executable, str(BASE / "engine.py"), voice],
+def render(text, voice, regenerate=False, speed=1, volume=1):
+    return subprocess.run([sys.executable, str(BASE / "engine.py"), voice, str(speed), str(volume)],
                           input=text.encode("utf-8"), capture_output=True,
                           timeout=90 if voice in PRESETS else 25, check=True).stdout
+
+
+def render_settings(request):
+    speed, volume = request.get("speed", 1), request.get("volume", 1)
+    if any(type(v) not in (float, int) for v in (speed, volume)) or not (0.7 <= speed <= 1.4 and 0 <= volume <= 1.5):
+        raise ValueError("Choose a speed from 0.7× to 1.4× and volume from 0% to 150%.")
+    return speed, volume
 
 
 class EditorHandler(BaseHTTPRequestHandler):
@@ -77,6 +84,7 @@ class EditorHandler(BaseHTTPRequestHandler):
             regenerate = request.get("regenerate", False)
             if not isinstance(regenerate, bool):
                 raise ValueError()
+            speed, volume = render_settings(request)
             text.encode("utf-8")
         except (KeyError, ValueError, TypeError):
             return self.answer(400, {"error": "Choose a preset and enter 1–1,600 characters."})
@@ -85,7 +93,7 @@ class EditorHandler(BaseHTTPRequestHandler):
         if not SLOTS.acquire(blocking=False):
             return self.answer(429, {"error": "Both workers are busy. Try again."})
         try:
-            self.answer(200, render(text, voice, regenerate=regenerate), "audio/wav")
+            self.answer(200, render(text, voice, regenerate=regenerate, speed=speed, volume=volume), "audio/wav")
         except BlockingIOError as error:
             self.answer(429, {"error": str(error)})
         except subprocess.TimeoutExpired as error:

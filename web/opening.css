@@ -11,3 +11,18 @@ body:has(#opening:not([hidden]):not([data-failed])) .episodeTitle::after {
   body:has(#opening:not([hidden]):not([data-failed])) .episodeTitle::after { animation: restoring 1.4s ease-in-out infinite alternate; }
   @keyframes restoring { to { transform: translateX(220%); } }
 }
+
+.scriptPlaceholder { display: none; }
+html[data-restoring-script] .scriptPlaceholder {
+  display: block; position: relative; height: 0; margin-inline: var(--margin); pointer-events: none;
+}
+.scriptPlaceholder > div {
+  position: absolute; inset: 0 0 auto; display: grid;
+  gap: clamp(14px,2vh,22px); padding: clamp(18px,3vh,30px) 0;
+}
+.scriptPlaceholder .sk { height: clamp(12px,1.1vw,17px); width: 78%; }
+.scriptPlaceholder .sk:nth-child(2) { width: 92%; }
+.scriptPlaceholder .sk:nth-child(3) { width: 55%; }
+.scriptPlaceholder .sk:last-child { margin-block-start: 12px; width: 70%; }
+html[data-restoring-script] .paper :is(#fullPanel,#linePanel) { visibility: hidden; }
+html[data-restoring-script] .episodeTitle #title { color: transparent; }

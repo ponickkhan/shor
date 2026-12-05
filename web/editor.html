@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-restoring-script>
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#191a1e"><title>Script desk · Shor Studio</title>
   <script src="theme.js"></script><script defer src="voice-identity.js"></script>
   <link rel="stylesheet" href="studio-ui.css"><link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="splice.css"><link rel="stylesheet" href="opening.css"><link rel="stylesheet" href="export.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="controls.css"><script defer src="choices.js"></script>
   <script defer src="audio.js"></script><script defer src="split.js"></script>
-  <script defer src="cues.js"></script><script defer src="transport.js"></script><script defer src="trim.js"></script><script defer src="breaks.js"></script><script defer src="arranger.js"></script><script defer src="action-tip.js"></script><script defer src="inspector.js"></script><script defer src="export.js"></script><script defer src="studio-nav.js"></script><script defer src="editor-history.js"></script><script defer src="project-store.js"></script><script defer src="project-rail.js"></script><script defer src="generation-history.js"></script><script defer src="editor.js"></script><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="timeline.css"><link rel="stylesheet" href="editor-shell.css">
+  <script defer src="cues.js"></script><script defer src="transport.js"></script><script defer src="trim.js"></script><script defer src="breaks.js"></script><script defer src="arranger.js"></script><script defer src="action-tip.js"></script><script defer src="inspector.js"></script><script defer src="export.js"></script><script defer src="studio-nav.js"></script><script defer src="editor-history.js"></script><script defer src="project-store.js"></script><script defer src="project-rail.js"></script><script defer src="generation-history.js"></script><script defer src="chapters.js"></script><script defer src="editor.js"></script><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="timeline.css"><link rel="stylesheet" href="editor-shell.css">
 <link rel="stylesheet" href="appearance-ui.css"><script defer src="appearance-ui.js"></script>
 </head>
 <body>
 <header class="mast">
   <div class="brand"><span lang="bn">স্বর</span><strong>Shor Studio</strong></div>
-  <nav id="studioNav" aria-label="Studio workspace"><a id="projectsLink" href="index.html" aria-label="Back to Projects"><svg class="studioNavIcon solidGlyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7M8 12h13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back to Projects</span></a><a href="#editor" id="editorRoomLink" aria-current="page"><svg class="studioNavIcon solidGlyph" data-icon="waveform" viewBox="0 0 256 256" aria-hidden="true"><path d="M60,96v64a12,12,0,0,1-24,0V96a12,12,0,0,1,24,0ZM88,20A12,12,0,0,0,76,32V224a12,12,0,0,0,24,0V32A12,12,0,0,0,88,20Zm40,32a12,12,0,0,0-12,12V192a12,12,0,0,0,24,0V64A12,12,0,0,0,128,52Zm40,32a12,12,0,0,0-12,12v64a12,12,0,0,0,24,0V96A12,12,0,0,0,168,84Zm40-16a12,12,0,0,0-12,12v96a12,12,0,0,0,24,0V80A12,12,0,0,0,208,68Z"/></svg><span>Editor</span></a><a id="voiceRoomLink" href="#voices" hidden><svg class="studioNavIcon solidGlyph" data-icon="microphone" viewBox="0 0 256 256" aria-hidden="true"><path d="M80,128V64a48,48,0,0,1,96,0v64a48,48,0,0,1-96,0Zm128,0a8,8,0,0,0-16,0,64,64,0,0,1-128,0,8,8,0,0,0-16,0,80.11,80.11,0,0,0,72,79.6V240a8,8,0,0,0,16,0V207.6A80.11,80.11,0,0,0,208,128Z"/></svg><span>Voices</span></a></nav>
+  <nav id="studioNav" aria-label="Studio workspace"><a id="projectsLink" href="index.html" aria-label="Back to Projects"><svg class="studioNavIcon solidGlyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7M8 12h13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back to Projects</span></a><a href="#editor" id="editorRoomLink" aria-current="page"><svg class="studioNavIcon solidGlyph" data-icon="waveform" viewBox="0 0 256 256" aria-hidden="true"><path d="M60,96v64a12,12,0,0,1-24,0V96a12,12,0,0,1,24,0ZM88,20A12,12,0,0,0,76,32V224a12,12,0,0,0,24,0V32A12,12,0,0,0,88,20Zm40,32a12,12,0,0,0-12,12V192a12,12,0,0,0,24,0V64A12,12,0,0,0,128,52Zm40,32a12,12,0,0,0-12,12v64a12,12,0,0,0,24,0V96A12,12,0,0,0,168,84Zm40-16a12,12,0,0,0-12,12v96a12,12,0,0,0,24,0V80A12,12,0,0,0,208,68Z"/></svg><span>Editor</span></a><a id="chaptersLink" href="#chapters" aria-controls="chapterDesk" aria-label="Chapters"><svg class="studioNavIcon solidGlyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Chapters</span></a><a id="voiceRoomLink" aria-controls="voiceWorkspace" href="#voices" hidden><svg class="studioNavIcon solidGlyph" data-icon="microphone" viewBox="0 0 256 256" aria-hidden="true"><path d="M80,128V64a48,48,0,0,1,96,0v64a48,48,0,0,1-96,0Zm128,0a8,8,0,0,0-16,0,64,64,0,0,1-128,0,8,8,0,0,0-16,0,80.11,80.11,0,0,0,72,79.6V240a8,8,0,0,0,16,0V207.6A80.11,80.11,0,0,0,208,128Z"/></svg><span>Voices</span></a></nav>
   <div id="editorHistory" role="group" aria-label="Editor history"><button id="undoMix" aria-label="Undo" title="Undo" disabled><svg class="studioGlyph" data-icon="arrow-bend-up-left" viewBox="0 0 256 256" aria-hidden="true"><path d="M232,200a8,8,0,0,1-16,0,88.1,88.1,0,0,0-88-88H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,61.66L51.31,96H128A104.11,104.11,0,0,1,232,200Z"/></svg></button><button id="redoEdit" aria-label="Redo" title="Redo" disabled><svg class="studioGlyph" data-icon="arrow-bend-up-right" viewBox="0 0 256 256" aria-hidden="true"><path d="M229.66,109.66l-48,48a8,8,0,0,1-11.32-11.32L204.69,112H128a88.1,88.1,0,0,0-88,88,8,8,0,0,1-16,0A104.11,104.11,0,0,1,128,96h76.69L170.34,61.66a8,8,0,0,1,11.32-11.32l48,48A8,8,0,0,1,229.66,109.66Z"/></svg></button></div>
-  <div class="projectTitle"><span id="voiceProject"></span><span id="saved" role="status">Opening project…</span><span id="opening" hidden><span id="openingStatus" role="status"></span> <button id="retryOpening" hidden>Retry</button></span></div>
+  <div class="projectTitle"><span id="saved" role="status">Opening project…</span><span id="opening" hidden><span id="openingStatus" role="status"></span> <button id="retryOpening" hidden>Retry</button></span></div>
   <div class="mastActions"><span id="appearanceMount"></span>
   <button id="openExport" class="export" aria-label="Export" popovertarget="exportPanel" aria-haspopup="dialog"><svg class="studioGlyph uiIcon" data-icon="export" viewBox="0 0 256 256" aria-hidden="true"><path d="M216,112v96a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V112A16,16,0,0,1,56,96H80a8,8,0,0,1,0,16H56v96H200V112H176a8,8,0,0,1,0-16h24A16,16,0,0,1,216,112ZM93.66,69.66,120,43.31V136a8,8,0,0,0,16,0V43.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,69.66Z"/></svg><span class="exportLabel">Export</span></button></div>
 </header>
@@ -44,6 +44,26 @@
     <section class="railVoice"><h2>Script voice</h2><strong id="projectVoiceName"></strong><p id="engineNote"></p></section>
     <div class="railFooter"><span class="renderDisc" aria-hidden="true"></span><div class="renderDetails"><strong>Script audio</strong><div class="folioMeta" id="renderStatus"><span id="ready"></span></div></div></div>
   </aside>
+<section id="voiceWorkspace" aria-label="Voices" hidden>
+  <div id="voiceLoading" hidden>
+    <span class="sr" role="status">Opening voices…</span>
+    <div class="libraryStub" aria-hidden="true"><i class="sk"></i><i class="sk searchStub"></i>
+      <div class="catalogStub"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>
+      <div class="previewStub"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>
+    </div>
+  </div>
+  <div id="voiceLoadError" role="alert" hidden>Couldn’t open Voices. <button type="button">Retry</button></div>
+</section>
+<section id="chapterDesk" aria-label="Chapters" hidden>
+  <header class="chapterHead"><h2>Chapters</h2><button id="addChapter" aria-label="New chapter" title="New chapter">+</button>
+    <button id="chapterMore" aria-label="Chapter options" title="Chapter options" popovertarget="chapterOptions">•••</button></header>
+  <div id="chapterList"></div>
+</section>
+<div id="chapterOptions" class="chapterMenu" popover><button id="renameChapter">Rename chapter</button><button id="chapterEarlier">Move chapter earlier</button><button id="chapterLater">Move chapter later</button><button id="chapterMetadata">Download chapters metadata</button></div>
+<div id="chapterPicker" class="chapterMenu" popover>
+  <input id="chapterSearch" type="search" aria-label="Search chapters" placeholder="Search chapters…" autocomplete="off">
+  <div id="chapterMatches"></div><div class="chapterMenuFoot"><button id="pickerNew">＋ New chapter</button><button id="manageChapters">Manage chapters</button></div>
+</div>
 <section id="clipDesk" aria-label="Edit speech">
 <header class="inspectorHead"><h2>Edit Speech</h2>
     <details id="lineActions">
@@ -70,14 +90,18 @@
   </section>
 
   <section class="clipSection" id="inspectorVoice" hidden><h3>Voice</h3></section>
-  <section id="generationHistory" aria-labelledby="historyHeading" hidden>
-    <h3 id="historyHeading"><button id="historyExpand" type="button" aria-expanded="false" aria-controls="historyList">Generation History<svg data-icon="caret-right" viewBox="0 0 256 256" aria-hidden="true"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></button></h3>
-    <ul id="historyList"></ul><p id="historyEmpty">Generate this line to save its first take.</p>
-  </section>
   <details class="takeDetails">
-    <summary class="takeIdentity"><span>Current take</span><span id="clipIndex"></span><span id="trimLength"></span></summary>
+    <summary class="takeIdentity"><span id="currentTakeLabel">Line details</span><span id="clipIndex"></span><span id="trimLength"></span></summary>
     <div class="clipDetail"><button id="auditionTake" type="button" aria-label="Listen to selected line" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path class="takePlay" d="M7 4.8c0-.8.8-1.2 1.5-.8l12 7.2a1 1 0 0 1 0 1.6l-12 7.2c-.7.4-1.5 0-1.5-.8z"/><path class="takePause" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button><p id="clipExcerpt" dir="auto" lang="bn"></p><div class="takeScope" id="takeScope" hidden><svg id="takeWave" role="img" aria-label="Selected take waveform after trim, volume and fades" preserveAspectRatio="none"><path/></svg><i id="takeCursor" hidden aria-hidden="true"></i></div><span id="clipRange" title="Clip position on the project timeline"></span></div>
   </details>
+  <section id="generationHistory" aria-labelledby="historyHeading" hidden>
+    <h3 id="historyHeading"><button id="historyExpand" type="button" aria-expanded="false" aria-controls="historyList">Generation History <span id="historyCount"></span><svg data-icon="caret-right" viewBox="0 0 256 256" aria-hidden="true"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></button></h3>
+    <p id="historyEmpty">Generated takes for this line will appear here.</p><ul id="historyList"></ul>
+    <template id="historyTools"><div class="historyTools">
+      <button type="button" class="historyText"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9h8m-8 4h5"/></svg></button>
+      <button type="button" class="historyMore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.1m6.9 0h.1m6.9 0h.1" stroke-width="3.6"/></svg></button>
+    </div></template>
+  </section>
   <section class="clipSection" id="mobilePlayback" hidden>
     <h3>Player options</h3></section>
 <div id="trimPanel" popover role="dialog" aria-labelledby="trimHeading"><div class="trimTitle"><strong id="trimHeading">Trim voice clip</strong><button id="trimDone" aria-label="Close trim controls">×</button></div>
@@ -88,14 +112,14 @@
 <button id="trimReset">Restore full take</button>
     </div>
   </section>
-  <section class="paper" id="scriptWorkspace" aria-label="Script workspace">
+  <section class="paper" id="scriptWorkspace" aria-label="Script workspace" aria-busy="true">
       <div class="folio"><div class="docTitle">
         <div class="projectPath" aria-label="Project location">
           <button type="button" id="openRail" popovertarget="projectRail" aria-label="Open project details" data-studio-tip="Project details"><svg class="roomGlyph" data-icon="sidebar-simple" viewBox="0 0 256 256" aria-hidden="true"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H80V200H40ZM216,200H96V56H216V200Z"/></svg></button>
           <span id="seriesPath" hidden><a id="projectSeries"></a></span><span id="paperStatus"><span id="count"></span></span>
         </div>
         <label class="sr" for="title">Project title</label>
-        <h1><span class="sr" lang="bn">স্ক্রিপ্ট</span><input id="title" value="Untitled narration" maxlength="90" autocomplete="off" title="Rename this project"></h1>
+        <h1><span class="sr" lang="bn">স্ক্রিপ্ট</span><input id="title" value="Untitled narration" maxlength="90" autocomplete="off" title="Rename this project"><span class="chapterSlash" aria-hidden="true">/</span><button id="chapterTrigger" type="button" popovertarget="chapterPicker" aria-label="Switch chapter"><span>Chapter 1</span><span aria-hidden="true">⌄</span></button></h1>
       </div></div>
       <div class="sessionBar">
       <div class="workNav"><div class="switch" aria-label="Editor view" role="group">
@@ -103,7 +127,7 @@
         <button id="lineView" aria-controls="linePanel" aria-pressed="false">Line editor</button>
         <button id="editSource" hidden>Edit text</button>
       </div><div class="navUtilities"><button data-studio-tip="Find a line (⌘/Ctrl K)" id="findLine" aria-label="Find a line" popovertarget="lineFinder"><svg class="studioGlyph uiIcon" data-icon="magnifying-glass" viewBox="0 0 256 256" aria-hidden="true"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><span id="toolbarLine">Find line</span></button><button id="renderAll" hidden data-studio-tip="Render pending lines" aria-label="Render pending lines"><svg class="roomGlyph" data-icon="queue" viewBox="0 0 256 256" aria-hidden="true"><path d="M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm104,56H40a8,8,0,0,0,0,16h96a8,8,0,0,0,0-16Zm0,64H40a8,8,0,0,0,0,16h96a8,8,0,0,0,0-16Zm112-24a8,8,0,0,1-3.76,6.78l-64,40A8,8,0,0,1,168,200V120a8,8,0,0,1,12.24-6.78l64,40A8,8,0,0,1,248,160Zm-23.09,0L184,134.43v51.14Z"/></svg><span id="pendingNumber"></span></button></div></div>
-      <div class="paperbar"><div id="scriptTools" role="group" aria-label="Full script actions"><div class="scriptVoice"><span>Script voice</span><div class="choice voiceChoice"><button type="button" class="choiceTrigger" id="voiceButton" aria-label="Narration voice"><span class="voiceSig" aria-hidden="true"></span><span class="voiceCopy"><span class="choiceValue" id="voiceName"></span><small id="voiceDetail" aria-hidden="true"></small></span></button><select id="voice" aria-label="Narration voice"></select></div></div><button id="generate" class="primary" title="Generate the full script using the narration voice">Generate script</button></div><div id="lineTools" role="group" aria-label="Selected line actions" hidden>
+      <div class="paperbar"><div id="scriptTools" role="group" aria-label="Full script actions"><div class="scriptVoice"><span>Script voice</span><div class="choice voiceChoice"><button type="button" class="choiceTrigger" id="voiceButton" aria-label="Narration voice"><span class="voiceSig" aria-hidden="true"></span><span class="voiceCopy"><span class="choiceValue" id="voiceName"></span><small id="voiceDetail" aria-hidden="true"></small></span></button><select id="voice" aria-label="Narration voice"></select></div></div><button id="generate" class="primary" title="Generate the full script using the narration voice"><svg class="roomGlyph" data-icon="waveform" viewBox="0 0 256 256" aria-hidden="true"><path d="M60,96v64a12,12,0,0,1-24,0V96a12,12,0,0,1,24,0ZM88,20A12,12,0,0,0,76,32V224a12,12,0,0,0,24,0V32A12,12,0,0,0,88,20Zm40,32a12,12,0,0,0-12,12V192a12,12,0,0,0,24,0V64A12,12,0,0,0,128,52Zm40,32a12,12,0,0,0-12,12v64a12,12,0,0,0,24,0V96A12,12,0,0,0,168,84Zm40-16a12,12,0,0,0-12,12v96a12,12,0,0,0,24,0V80A12,12,0,0,0,208,68Z"/></svg><span>Generate script</span></button></div><div id="lineTools" role="group" aria-label="Selected line actions" hidden>
         <div class="choice voiceChoice"><button type="button" class="choiceTrigger" id="lineVoiceButton" aria-label="Voice for this line"><span class="voiceSig" aria-hidden="true"></span><span class="voiceCopy"><span class="choiceValue" id="barVoiceName"></span><small id="lineVoiceDetail" aria-hidden="true"></small></span><span class="defaultVoice">Default</span></button><select id="lineVoice" aria-label="Voice for this line"></select></div>
         <div class="lineCommands"><button id="renderClip" data-studio-tip="Generate line (⌘/Ctrl Enter)" aria-labelledby="lineRenderLabel" aria-keyshortcuts="Control+Enter Meta+Enter"><svg class="actionGlyph" data-icon="arrows-clockwise" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"/></svg><span id="lineRenderLabel" class="actionLabel">Generate line</span></button>
         <button id="lineListen" aria-label="Listen to selected line" data-studio-tip=""><svg class="actionGlyph listeningOff" data-icon="play" viewBox="0 0 256 256" aria-hidden="true"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg><svg class="actionGlyph listeningOn" data-icon="pause" viewBox="0 0 256 256" aria-hidden="true"><path d="M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z"/></svg></button>
@@ -116,11 +140,12 @@
       <form class="jumpbar" id="jumpForm"><label for="jump">Go to line</label> <input id="jump" type="number" min="1" step="1" required value="1"><button>Go</button></form></div>
 
       <div id="review" hidden role="status"><span id="reviewText"></span><button id="refreshTakes">Refresh takes</button></div>
+      <div class="scriptPlaceholder" aria-hidden="true"><div><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></div>
       <div class="scriptbox" id="fullPanel"><div id="scriptReader" lang="bn" aria-label="Script playback" hidden></div><div class="sheet" id="sourceSheet">
         <label class="sr" for="source">Source script</label>
         <div id="draftPage"><div id="draftInk" aria-hidden="true" dir="auto"></div><textarea id="source" lang="bn" rows="1" maxlength="100000" placeholder="Paste your script or drop a .txt file…" spellcheck="false" dir="auto"></textarea></div>
-      </div><div class="scriptfoot"><button id="filePick">Import .txt</button><input hidden type="file" id="scriptFile" accept=".txt,text/plain">
-        <button id="undo" hidden>Discard source edits</button><span id="scriptInfo"></span><button id="split">Edit lines →</button>
+      </div><div class="scriptfoot"><button id="filePick" title="Import a .txt script"><svg class="roomGlyph" data-icon="upload-simple" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"/></svg><span>Import .txt</span></button><input hidden type="file" id="scriptFile" accept=".txt,text/plain">
+        <button id="undo" hidden title="Discard source edits" aria-label="Discard source edits"><svg class="roomGlyph" data-icon="arrow-bend-up-left" viewBox="0 0 256 256" aria-hidden="true"><path d="M232,200a8,8,0,0,1-16,0,88.1,88.1,0,0,0-88-88H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,61.66L51.31,96H128A104.11,104.11,0,0,1,232,200Z"/></svg><span>Discard edits</span></button><span id="scriptInfo"></span><button id="split"><svg class="roomGlyph" data-icon="text-align-left" viewBox="0 0 256 256" aria-hidden="true"><path d="M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,48H168a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm176,24H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Zm-48,40H40a8,8,0,0,0,0,16H168a8,8,0,0,0,0-16Z"/></svg><span>Edit lines</span></button>
       </div></div>
       <form id="breakEditor" role="dialog" popover aria-labelledby="breakHeading"><div class="breakTitle"><strong id="breakHeading">Break duration</strong><button type="button" popovertarget="breakEditor" popovertargetaction="hide" aria-label="Close break editor">×</button></div>
         <div id="breakPresets" role="group" aria-label="Gap presets"></div>
@@ -161,9 +186,7 @@
   <button id="next" aria-label="Preview next line" title="Next line"><svg class="solidGlyph skip-forward" data-icon="skip-forward" viewBox="0 0 256 256" aria-hidden="true"><path d="M208,40V216a8,8,0,0,1-16,0V146.77L72.43,221.55A15.95,15.95,0,0,1,48,208.12V47.88A15.95,15.95,0,0,1,72.43,34.45L192,109.23V40a8,8,0,0,1,16,0Z"/></svg></button></div>
 </div></footer>
 <div id="actionTip" role="tooltip" popover="manual"></div>
-<section id="voiceWorkspace" aria-label="Voices" hidden>
-  <div id="voiceLoading" role="status" hidden><span class="loadingLines" aria-hidden="true"></span>Opening voices…</div>
-</section>
+
 <template id="row"><article class="take"><div class="gutter"><label class="speakerBadge"><i aria-hidden="true"></i><span></span></label></div><div class="takebody">
 <span class="renderMark" role="img" tabindex="0"><span class="renderTip" role="tooltip"></span></span>
 <div class="lineInk" dir="auto" aria-hidden="true"><span></span></div><div class="wordOverlay" dir="auto" aria-hidden="true" hidden></div><textarea class="words" lang="bn" rows="1" dir="auto" spellcheck="false" maxlength="1600"></textarea>
@@ -173,5 +196,4 @@
 <template id="presetGlyph"><svg class="roomGlyph" data-icon="waveform" viewBox="0 0 256 256" aria-hidden="true"><path d="M208,96v64H48V96Z" opacity="0.2"/><path d="M56,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM88,24a8,8,0,0,0-8,8V224a8,8,0,0,0,16,0V32A8,8,0,0,0,88,24Zm40,32a8,8,0,0,0-8,8V192a8,8,0,0,0,16,0V64A8,8,0,0,0,128,56Zm40,32a8,8,0,0,0-8,8v64a8,8,0,0,0,16,0V96A8,8,0,0,0,168,88Zm40-16a8,8,0,0,0-8,8v96a8,8,0,0,0,16,0V80A8,8,0,0,0,208,72Z"/></svg></template>
 <template id="personalGlyph"><svg class="roomGlyph" data-icon="user-sound" viewBox="0 0 256 256" aria-hidden="true"><path d="M168,108a60,60,0,1,1-60-60A60,60,0,0,1,168,108Z" opacity="0.2"/><path d="M144,165.68a68,68,0,1,0-71.9,0c-20.65,6.76-39.23,19.39-54.17,37.17a8,8,0,0,0,12.25,10.3C50.25,189.19,77.91,176,108,176s57.75,13.19,77.88,37.15a8,8,0,1,0,12.25-10.3C183.18,185.07,164.6,172.44,144,165.68ZM56,108a52,52,0,1,1,52,52A52.06,52.06,0,0,1,56,108ZM207.36,65.6a108.36,108.36,0,0,1,0,84.8,8,8,0,0,1-7.36,4.86,8,8,0,0,1-7.36-11.15,92.26,92.26,0,0,0,0-72.22,8,8,0,0,1,14.72-6.29ZM248,108a139,139,0,0,1-11.29,55.15,8,8,0,0,1-14.7-6.3,124.43,124.43,0,0,0,0-97.7,8,8,0,1,1,14.7-6.3A139,139,0,0,1,248,108Z"/></svg></template>
 <template id="historyPlaybackIcons"><svg class="previewPlay" data-icon="play" viewBox="0 0 256 256" aria-hidden="true"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg><svg class="previewPause" data-icon="pause" viewBox="0 0 256 256" aria-hidden="true"><path d="M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z"/></svg></template>
-<template id="takeCheck"><svg class="roomGlyph" data-icon="check" viewBox="0 0 256 256" aria-hidden="true"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg></template>
 </body></html>

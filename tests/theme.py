@@ -29,6 +29,8 @@ def main():
             expect(system).to_be_focused()
             page.emulate_media(color_scheme="dark")
             expect(root).to_have_attribute("data-theme", "dark")
+            for glyph in ("play", "pause"):
+                expect(page.locator(f"#toggle .{glyph} path")).to_have_css("fill", "rgb(248, 248, 250)")
             page.get_by_role("radio", name="Light", exact=True).check()
             page.keyboard.press("Escape")
             expect(picker).to_be_focused()

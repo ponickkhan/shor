@@ -20,7 +20,7 @@ def run():
             page = ctx.new_page()
             page.goto(url)
             expect(page.get_by_role("heading",name="Projects",exact=True)).to_be_visible()
-            expect(page.locator("#studioNav a")).to_have_count(1)
+            expect(page.locator("#studioNav a")).to_have_count(0)
             expect(page.locator("#list .project")).to_have_count(0)
             page.goto(url.rstrip("/")+"/editor.html")
             expect(page.locator("#split")).to_be_enabled()
@@ -59,7 +59,7 @@ def run():
             expect(page.locator("#source")).to_have_value("নতুন পর্ব।")
             second = page.url
             page.click("#voiceRoomLink")
-            expect(page.frame_locator("#voiceWorkspace iframe").locator("#voiceDetail")).to_be_visible()
+            expect(page.frame_locator("#voiceWorkspace iframe").locator("#voiceSearch")).to_be_visible()
             page.click("#projectsLink")
             expect(page.locator("#list .project")).to_have_count(2)
             page.get_by_role("link",name="Episode 7",exact=False).click()

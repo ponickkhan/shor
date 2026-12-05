@@ -37,10 +37,11 @@ def pronunciation_trial(text):
     return TRIAL_WORD.sub(lambda m: TRIAL_READINGS[m[0]], reading)
 
 
-def synthesize(text, voice=VOICE_ID):
+def synthesize(text, voice=VOICE_ID, speed=1, volume=1):
     from piper import PiperVoice, SynthesisConfig
     model = PiperVoice.load(MODEL)
-    config = SynthesisConfig(speaker_id=model.config.speaker_id_map[SPEAKER_KEYS[voice]], volume=0.9)
+    config = SynthesisConfig(speaker_id=model.config.speaker_id_map[SPEAKER_KEYS[voice]], volume=0.9 * volume,
+                             length_scale=model.config.length_scale / speed)
     output = io.BytesIO()
     with wave.open(output, "wb") as wav:
         reading = spoken_text(text) if voice == VOICE_ID else pronunciation_trial(text)

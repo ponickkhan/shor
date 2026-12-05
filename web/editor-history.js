@@ -4,7 +4,8 @@
 // arrays are replaced on a take when analysis completes.
 const editHistory = (() => {
   const $ = id => document.getElementById(id);
-  const past = [], future = [];
+  const chapters = new Map();
+  let past = [], future = [];
   let group, lastInput = 0;
   function snapshot() {
     return {
@@ -36,7 +37,7 @@ const editHistory = (() => {
   }
   function step(redo) {
     const from = redo ? future : past, to = redo ? past : future;
-    if (!from.length || busy || conflict || project.pendingJob || !$("voiceWorkspace").hidden) return;
+    if (!from.length || busy || conflict || project.pendingJob) return;
     const {label,state} = from.pop();
     to.push({label,state:snapshot()});
     group = null;
@@ -44,12 +45,13 @@ const editHistory = (() => {
     const caret = field.matches("#source,.words") ? {id:field.id, end:field.selectionEnd} : null;
     clearPreview();
     const {draft,applied,title,voice,download,rows} = state;
-    Object.assign(project,{draft,applied,title,voice,download,rows});
+    Object.assign(project,{draft,applied,voice,download,rows});
+    if (label === "project title") project.title = title;
     activeLine = state.line;
     arranger.offset = 0;
     outdated.clear();
     state.outdated.forEach(id=>outdated.add(id));
-    $("title").value=title || "Untitled narration";
+    $("title").value=project.title || "Untitled narration";
     $("voice").value=voice;
     $("source").value=draft;
     renderList();
@@ -69,12 +71,18 @@ const editHistory = (() => {
   $("redoEdit").onclick = () => step(true);
   document.addEventListener("focusout",()=>{group=null;});
   document.addEventListener("keydown",event=>{
-    if (event.isComposing || event.altKey || (!event.metaKey && !event.ctrlKey) || !$("voiceWorkspace").hidden) return;
+    if (event.isComposing || event.altKey || (!event.metaKey && !event.ctrlKey)) return;
     if (event.target.closest("input,textarea,[contenteditable=true]") && !event.target.matches("#source,.words")) return;
     const key=event.key.toLowerCase();
     if (key !== "z" && !(key === "y" && event.ctrlKey && !event.metaKey && !event.shiftKey)) return;
     event.preventDefault();
     step(key === "y" || event.shiftKey);
   });
-  return {record,sync};
+  function changeChapter(previous, next) {
+    chapters.set(previous,{past,future});
+    ({past,future} = chapters.get(next) || {past:[],future:[]});
+    group = null;
+    sync();
+  }
+  return {record,sync,changeChapter};
 })();

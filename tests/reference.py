@@ -68,8 +68,10 @@ def main():
             page.click("#voiceRoomLink")
             page.wait_for_selector("iframe[name=voice-booth]")
             booth = page.frame(name="voice-booth")
+            booth.click("#personalRow")
             expect(booth.locator("#active")).to_be_visible()
-            expect(booth.locator("#presets .row").first).to_be_visible()
+            expect(booth.locator("#setup")).to_be_hidden()
+            expect(page.locator("#scriptWorkspace")).to_be_visible()
             if os.environ.get("SHOR_VOICE_SCREENSHOT"):
                 page.screenshot(path=os.environ["SHOR_VOICE_SCREENSHOT"])
             page.set_viewport_size({"width":390,"height":844})
@@ -77,8 +79,16 @@ def main():
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             booth.click("#libraryToggle");booth.fill("#voiceSearch","no such voice")
             expect(booth.locator("#noVoices")).to_be_visible()
-            booth.fill("#voiceSearch","");preset=booth.locator('#presets button[data-voice="bn-steady"]')
-            preset.click();booth.click("#voicePlay")
+            booth.fill("#voiceSearch","");preset=booth.locator('.catalog button[data-voice="bn-steady"]')
+            preset.click()
+            expect(booth.locator("#voiceSettings")).to_be_visible()
+            booth.fill("#voiceAlias","Studio narrator")
+            booth.locator("#voiceSpeed").fill("120")
+            booth.locator("#voiceLevel").fill("80")
+            expect(booth.locator("#sampleText")).to_have_text(page.locator("#source").input_value().splitlines()[0])
+            with page.expect_request("**/api/render") as preview:
+                booth.click("#voicePlay")
+            assert preview.value.post_data_json == {"voice":"bn-steady","text":booth.locator("#sampleText").text_content(),"speed":1.2,"volume":0.8}
             booth.wait_for_function("document.querySelector('#voiceAudio').currentTime > 0")
             booth.click("#useVoice")
             expect(page.locator("#voice")).to_have_value("bn-steady")
@@ -89,7 +99,11 @@ def main():
             line=page.locator(".words").nth(1)
             line.fill("দ্বিতীয় লাইন।")
             page.click("#voiceRoomLink")
+            booth.locator('#usedVoices button[data-voice="bn-steady"]').click()
+            expect(booth.locator("#voiceAlias")).to_have_value("Studio narrator")
+            expect(booth.locator("#voiceSpeed")).to_have_value("120")
             expect(booth.locator("#useVoice")).to_have_text("Use for line 02")
+            expect(booth.locator("#sampleText")).to_have_text("দ্বিতীয় লাইন।")
             booth.click("#useVoice")
             expect(line).to_have_value("দ্বিতীয় লাইন।")
             expect(page.locator("#lineVoice")).to_have_value("bn-steady")
@@ -109,7 +123,7 @@ def main():
             booth.locator("#refFile").set_input_files(str(path));expect(booth.locator("#refText")).to_have_value("")
             expect(booth.locator("#monitorLabel")).to_have_text("Selected excerpt")
             booth.fill("#refText",WORDS)
-            expect(page.locator("#editorHistory")).to_be_hidden()
+            expect(page.locator("#editorHistory")).to_be_visible()
             expect(booth.get_by_role("button",name="Undo",exact=True)).to_have_count(0)
             page.click("#editorRoomLink")
             expect(page.locator("#lineView")).to_have_attribute("aria-pressed","true")
@@ -133,16 +147,18 @@ def main():
             mismatch=post(ctx,"preview",dict(data,audio=base64.b64encode(other).decode()))
             assert mismatch.status==400, mismatch.status
             assert voice.narration_reference()==original
-            res=ctx.request.post(url+"/api/narrations",data={"voice":voice.VOICE,"script":"আজ আবার শুনি।"})
+            res=ctx.request.post(url+"/api/narrations",data={"voice":voice.VOICE,"script":"আজ আবার শুনি।","speed":1.2,"volume":0})
             assert res.status==202, res.text()
             for _ in range(150):
                 state=ctx.request.get(url+res.json()["status_url"]).json()
                 if state["status"] in ("completed","failed"):break
                 time.sleep(2)
             assert state["status"]=="completed",state
-            assert ctx.request.get(url+state["download_url"]).body().startswith(b"RIFF")
+            assert state["speed"] == 1.2 and state["volume"] == 0
+            with wave.open(io.BytesIO(ctx.request.get(url+state["download_url"]).body())) as rendered:
+                assert rendered.getnframes() > 0 and not any(rendered.readframes(rendered.getnframes()))
             page.reload();page.wait_for_selector("iframe[name=voice-booth]")
-            booth=page.frame(name="voice-booth");booth.locator("details summary").click();expect(booth.locator("#refReset")).to_be_visible()
+            booth=page.frame(name="voice-booth");booth.click("#personalRow");booth.get_by_text("Voice settings",exact=True).click();expect(booth.locator("#refReset")).to_be_visible()
             page.once("dialog",lambda dialog:dialog.accept());booth.click("#refReset")
             expect(booth.locator("#refReset")).to_be_hidden()
             assert voice.narration_reference()==(*voice.profile(),"")

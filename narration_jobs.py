@@ -58,7 +58,10 @@ def info(folder):
     return dict(state,id=folder.name,status_url=url,download_url=url+"/audio.wav")
 
 
-def cached_take(base, key, text, revision=""):
+def cached_take(base, key, text, revision="", speed=1, volume=1):
+    if (speed, volume) != (1, 1):
+        revision += f"|speed={float(speed)!r}|volume={float(volume)!r}"
+
     reading = episode_readings.cache_input(text) if key == voice.EPISODE else text
     digest = hashlib.sha256((key + "-v1" + revision + "\n" + reading).encode()).hexdigest()
     return base / "cache" / (digest + ".wav")
@@ -77,7 +80,7 @@ def review(job_id, key, segments):
         raise ValueError("The saved take list does not match this narration.")
     # Each job WAV is a hard link to its exact synthesis cache entry.
     meta = voice.reference_metadata() if key == voice.VOICE else None
-    expected = [cached_take(folder.parent, key, text, meta[0] if meta else "") for text in segments]
+    expected = [cached_take(folder.parent, key, text, meta[0] if meta else "", state.get("speed",1), state.get("volume",1)) for text in segments]
     stale = [i for i, take in enumerate(expected)
              if not take.exists() or not take.samefile(folder / (str(i) + ".wav"))]
     result = {"outdated": stale}
@@ -109,24 +112,24 @@ def worker_slot(base):
         yield guard
 
 
-def render_line(text, key, regenerate=False):
+def render_line(text, key, regenerate=False, speed=1, volume=1):
     base = root()
     base.mkdir(mode=0o700, parents=True, exist_ok=True)
     if key == voice.EPISODE and not regenerate:
         # Episode takes have a fixed seed and a key that includes the pronunciation cues.
-        cached = cached_take(base, key, text)
+        cached = cached_take(base, key, text, speed=speed, volume=volume)
         try:
             return cached.read_bytes()
         except FileNotFoundError:
             pass
     with worker_slot(base):
         if key != voice.EPISODE:
-            return voice.run_worker("render", text.encode(), 300)
+            return voice.run_worker("render", text.encode(), 300, speed, volume)
         if regenerate:
-            return voice.run_worker("episode-retake", text.encode(), 300)
+            return voice.run_worker("episode-retake", text.encode(), 300, speed, volume)
         if cached.is_file():
             return cached.read_bytes()
-        take = voice.run_worker("episode", text.encode(), 300)
+        take = voice.run_worker("episode", text.encode(), 300, speed, volume)
         cached.parent.mkdir(mode=0o700, exist_ok=True)
         temp = cached.with_suffix(".partial")
         try:
@@ -137,7 +140,7 @@ def render_line(text, key, regenerate=False):
         return take
 
 
-def start(script, key):
+def start(script, key, speed=1, volume=1):
     global PROCESS
     parts = split(script)
     if key not in (voice.VOICE, voice.EPISODE) or key == voice.EPISODE and not voice.has_episode():
@@ -159,7 +162,7 @@ def start(script, key):
                 shutil.rmtree(old)
         folder = base/secrets.token_hex(16)
         folder.mkdir(mode=0o700)
-        write_json(folder/"input.json",{"voice":key,"segments":parts})
+        write_json(folder/"input.json",{"voice":key,"segments":parts,"speed":speed,"volume":volume})
         write_json(folder/"status.json",{"status":"queued","done":0,"total":len(parts)})
         try:
             # The worker inherits this lock so a server restart cannot launch a second GPU job.
@@ -191,6 +194,7 @@ def work(folder):
     payload=json.loads((folder/"input.json").read_text())
     key=payload["voice"]
     parts=payload["segments"]
+    speed, volume = payload.get("speed",1), payload.get("volume",1)
     total=len(parts)
     done=0
     frames=[]
@@ -208,10 +212,10 @@ def work(folder):
             output.setparams((1,2,22050,0,"NONE",""))
             for i,text in enumerate(parts):
                 write_json(folder/"status.json",dict(status="rendering",done=i,total=total))
-                cached=cached_take(folder.parent,key,text,reference[2] if key==voice.VOICE else "")
+                cached=cached_take(folder.parent,key,text,reference[2] if key==voice.VOICE else "",speed,volume)
                 if not cached.is_file():
                     if renderer is None:
-                        renderer=voice.prepare_renderer(reference[:2], episode=key==voice.EPISODE)
+                        renderer=voice.prepare_renderer(reference[:2], episode=key==voice.EPISODE, speed=speed, volume=volume)
                     take=renderer(text)
                     temp=folder/"take.tmp"
                     temp.write_bytes(take)
@@ -225,7 +229,7 @@ def work(folder):
                 done=i+1
         os.replace(folder/"narration.partial",folder/"narration.wav")
         (folder/"input.json").unlink()
-        write_json(folder/"status.json",dict(status="completed",done=done,total=total,frames=frames))
+        write_json(folder/"status.json",dict(status="completed",done=done,total=total,frames=frames,speed=speed,volume=volume))
     except Exception:
         if folder.exists():
             write_json(folder/"status.json",dict(status="failed",done=done,total=total,error=f"Could not render sentence {done+1}. Try shortening it and generate again."))

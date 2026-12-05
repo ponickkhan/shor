@@ -122,8 +122,8 @@ def private_env():
     return dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1", PYTORCH_ENABLE_MPS_FALLBACK="1", TOKENIZERS_PARALLELISM="false")
 
 
-def run_worker(mode, data, timeout):
-    return subprocess.run([str(PYTHON), str(Path(__file__).resolve()), mode], input=data, capture_output=True, check=True, timeout=timeout, env=private_env()).stdout
+def run_worker(mode, data, timeout, *settings):
+    return subprocess.run([str(PYTHON), str(Path(__file__).resolve()), mode, *map(str,settings)], input=data, capture_output=True, check=True, timeout=timeout, env=private_env()).stdout
 
 
 def validate_audio(data):
@@ -143,7 +143,7 @@ def recognize(data):
     return recognizer(samples, generate_kwargs={"language":"en","task":"transcribe","max_new_tokens":100})["text"]
 
 
-def prepare_renderer(reference, episode=False, seed=621):
+def prepare_renderer(reference, episode=False, seed=621, speed=1, volume=1):
     import numpy as np
     import torch
     from scipy.signal import resample_poly
@@ -182,7 +182,13 @@ def prepare_renderer(reference, episode=False, seed=621):
                 if exclamation:
                     # A quick opening reaction and a separate, more deliberate landing.
                     options = {"duration":0.92 if index==0 else 1.55}
-                audio = model.generate(text=part, language=language, num_step=24, voice_clone_prompt=prompt, **options)[0]
+                timing = options.copy()
+                if speed != 1:
+                    if "duration" in timing:
+                        timing["duration"] /= speed
+                    else:
+                        timing["speed"] = timing.get("speed",1) * speed
+                audio = model.generate(text=part, language=language, num_step=24, voice_clone_prompt=prompt, **timing)[0]
                 chunk = resample_poly(np.asarray(audio).flatten(),147,160)
                 if not chunk.size or not np.isfinite(chunk).all() or np.max(np.abs(chunk)) < .001:
                     raise ValueError("Empty synthesis")
@@ -207,13 +213,13 @@ def prepare_renderer(reference, episode=False, seed=621):
                         pause_ms = 85
                     if len_line:
                         pause_ms = 45
-                    chunks.append(np.zeros(round(22050*pause_ms/1000)))
+                    chunks.append(np.zeros(round(22050*pause_ms/(1000*speed))))
                 chunks.append(chunk)
         samples = np.concatenate(chunks)
         output = io.BytesIO()
         with wave.open(output,"wb") as w:
             w.setparams((1,2,22050,0,"NONE",""))
-            w.writeframes((np.clip(samples,-1,1)*32767).astype("<i2").tobytes())
+            w.writeframes((np.clip(samples*volume,-1,1)*32767).astype("<i2").tobytes())
         return output.getvalue()
     return render
 
@@ -232,5 +238,6 @@ if __name__ == "__main__":
         if current is None:
             raise SystemExit("Enrollment required")
         seed = secrets.randbits(32) if mode == "episode-retake" else 621
-        render = prepare_renderer(current[:2], episode=episode, seed=seed)
+        speed, volume = map(float, sys.argv[2:]) if len(sys.argv) > 2 else (1, 1)
+        render = prepare_renderer(current[:2], episode=episode, seed=seed, speed=speed, volume=volume)
         sys.stdout.buffer.write(render(sys.stdin.buffer.read().decode()))

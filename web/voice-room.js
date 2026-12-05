@@ -1,45 +1,117 @@
 "use strict";
 const voiceRoom = (() => {
   const get = id => document.getElementById(id);
+  const host = window.parent !== window && window.parent.studioWorkspace;
+  document.body.classList.toggle("voiceSidebar",Boolean(host));
+  const preview = get("voiceDetail"), audio = get("voiceAudio"), play = get("voicePlay");
+  const fallbackSample = get("sampleText").textContent;
+  let selected = "", audioURL = "", audition = 0, request, renderedText = "";
+  if (host) {
+    get("presetLabel").textContent = "Explore voices";
+    get("personalRow").children[1].firstChild.textContent = "Recording booth";
+    get("personalRow").querySelector("small").textContent = "Manage voice reference";
+    get("voiceSettings").hidden = false;
+    const identity = preview.querySelector(".previewIdentity");
+    get("detailTitle").before(identity);
+    preview.querySelector(".reading").before(preview.querySelector(".previewHeading"));
+    audio.controls = false;
+    const api = document.querySelector(".apiLink");
+    get("workspace").querySelector(".page").append(api);
+    get("libraryToggle").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>';
+  }
   const narrow = matchMedia("(max-width:750px)");
   function showLibrary(open) {
     document.body.classList.toggle("closed", !open);
     get("libraryToggle").setAttribute("aria-expanded", String(open));
   }
-  showLibrary(!narrow.matches);
-  narrow.addEventListener("change", () => showLibrary(!narrow.matches));
-  get("libraryToggle").onclick = () => showLibrary(document.body.classList.contains("closed"));
+  showLibrary(host || !narrow.matches);
+  if (!host) narrow.addEventListener("change", () => showLibrary(!narrow.matches));
+  get("libraryToggle").onclick = () => {
+    if (host && window.boothCanLeave?.() === false) return;
+    showLibrary(document.body.classList.contains("closed"));
+    if (host) { stopPreview(); get("voiceSearch").focus(); }
+  };
 
-  let selected = "bn-personal", audioURL = "", audition = 0;
-  function choose(id, name, detail) {
+  function stopPreview() {
+    audition++;
+    request?.abort(); request = null;
+    audio.pause(); audio.removeAttribute("src"); audio.load();
+    if (audioURL) URL.revokeObjectURL(audioURL);
+    audioURL = ""; renderedText = "";
+    play.disabled = false;
+    get("voiceMessage").textContent = "";
+    setPlaybackState();
+  }
+  function setPlaybackState() {
+    const playing = !audio.paused && !audio.ended;
+    play.dataset.playing = String(playing);
+    play.querySelector("span").textContent = playing ? "Pause" : "Preview";
+    const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+    get("previewTime").textContent = duration ? Math.floor(audio.currentTime) + " / " + Math.ceil(duration) + " s" : "";
+  }
+  for (const event of ["play","pause","ended","timeupdate","loadedmetadata"]) audio.addEventListener(event,setPlaybackState);
+  function choose(id, name, detail, openBooth=false) {
     if (document.body.classList.contains("live") || get("prepareFields").disabled || get("start").disabled) {
       if (narrow.matches) showLibrary(false);
       return;
     }
-    selected = id;
+    const booth = openBooth || (!host && id === "bn-personal");
+    if (host) {
+      document.querySelector(".apiLink").hidden = !booth;
+      document.querySelector(".previewIdentity").hidden = booth;
+    }
+    if (host && booth) {
+      stopPreview(); preview.hidden = true; get("booth").hidden = false;
+      get("detailTitle").textContent = "Recording booth";
+      showLibrary(false); get("libraryToggle").focus({preventScroll:true});
+      return;
+    }
+    stopPreview(); selected = id;
     document.querySelectorAll(".row").forEach(row => {
       const active = row.dataset.voice === id;
       row.classList.toggle("selected", active);
       row.setAttribute("aria-pressed", String(active));
     });
-    const booth = id === "bn-personal";
     get("booth").hidden = !booth;
     get("voiceDetail").hidden = booth;
     get("detailTitle").textContent = booth ? "Recording booth" : name;
     get("detailText").textContent = detail;
+    get("previewName").textContent = name;
+    showVoiceIdentity(document.querySelector(".previewIdentity"),id);
     get("useVoice").href = "editor.html?voice=" + encodeURIComponent(id);
-    if (narrow.matches) showLibrary(false);
-    const audio = get("voiceAudio");
-    audio.pause();audio.removeAttribute("src");audio.load();audio.hidden = true;
-    if (audioURL) URL.revokeObjectURL(audioURL);
-    audioURL = "";audition++;
-    get("voicePlay").disabled = false;get("voiceMessage").textContent = "";
+    if (host) {
+      preview.querySelector(".previewHeading small").textContent = "Script preview";
+      const settings = host.voiceContext().settings[id] || {};
+      get("voiceAlias").value = settings.alias || "";
+      get("voiceAlias").placeholder = name;
+      get("detailTitle").textContent = settings.alias || name;
+      get("voiceSpeed").value = (settings.speed ?? 1) * 100;
+      get("voiceLevel").value = (settings.volume ?? 1) * 100;
+      get("renderSettings").hidden = false;
+      paintSettings();
+    }
+    if (host || narrow.matches) showLibrary(false);
+    if (host) get("libraryToggle").focus({preventScroll:true});
+    window.updateVoiceTarget?.();
   }
-  get("personalRow").dataset.voice = selected;
-  showVoiceIdentity(get("personalRow").querySelector(".avatar"), selected);
-  get("personalRow").setAttribute("aria-pressed","true");
-  get("personalRow").onclick = () => choose("bn-personal","My voice","");
-  let presetsOnly = false;
+  function paintSettings() {
+    for (const [inputId, outputId] of [["voiceSpeed","speedValue"],["voiceLevel","levelValue"]]) {
+      const input = get(inputId);
+      const label = inputId === "voiceSpeed" ? Number(input.value)/100 + "×" : input.value + "%";
+      get(outputId).value = label;
+      input.setAttribute("aria-valuetext",label);
+      input.style.setProperty("--fill", 100*(input.value-input.min)/(input.max-input.min)+"%");
+    }
+  }
+  function renderSettings() {
+    if (!host || get("renderSettings").hidden) return {};
+    return {speed:get("voiceSpeed").valueAsNumber/100, volume:get("voiceLevel").valueAsNumber/100};
+  }
+  for (const id of ["voiceSpeed","voiceLevel"]) get(id).oninput = () => { stopPreview(); paintSettings(); };
+  get("personalRow").dataset.voice = "bn-personal";
+  showVoiceIdentity(get("personalRow").querySelector(".avatar"), "bn-personal");
+  get("personalRow").onclick = () => choose("bn-personal","My voice","",true);
+  let presetsOnly = false, libraryVersion = 0, groupKey;
   function filter() {
     const term = get("voiceSearch").value.trim().toLocaleLowerCase();
     const rows = [...document.querySelectorAll(".row")];
@@ -48,10 +120,15 @@ const voiceRoom = (() => {
       const group = id === "presetLabel" ? "#presets .row" : "#personalRow,#otherPersonal .row";
       get(id).hidden = ![...document.querySelectorAll(group)].some(row => !row.hidden);
     }
+    get("usedLabel").hidden = !get("usedVoices").querySelector(".row:not([hidden])");
     get("noVoices").hidden = rows.some(row => !row.hidden);
   }
   get("voiceSearch").oninput = filter;
   async function library(onlyPresets = false) {
+    const version = ++libraryVersion;
+    const catalog = document.querySelector(".catalog");
+    catalog.setAttribute("aria-busy","true");
+    get("voiceLibraryError").hidden = true;
     presetsOnly = onlyPresets;
     if (presetsOnly) {
       get("booth").hidden = true;
@@ -63,8 +140,10 @@ const voiceRoom = (() => {
       const response = await fetch("/api/voices", {signal:AbortSignal.timeout(12000)});
       if (!response.ok) throw Error();
       const {voices} = await response.json();
-      for (const id of ["otherPersonal","presets"]) get(id).replaceChildren();
-      for (const voice of voices.filter(v => v.id !== "bn-personal")) {
+      if (version !== libraryVersion) return;
+      for (const id of ["usedVoices","otherPersonal","presets"]) get(id).replaceChildren();
+      groupKey = null;
+      for (const voice of voices.filter(v => host || v.id !== "bn-personal")) {
         const personal = voice.id.startsWith("bn-personal");
         const row = document.createElement("button"), avatar = document.createElement("span");
         row.className = "row";row.dataset.voice = voice.id;
@@ -72,34 +151,56 @@ const voiceRoom = (() => {
         showVoiceIdentity(avatar, voice.id);
         avatar.setAttribute("aria-hidden","true");
         const label = document.createElement("span"), detail = document.createElement("small");
-        label.textContent = personal ? "Episode 6" : voice.name;
+        row.dataset.name = voice.name;
+        label.textContent = voice.name;
         detail.textContent = voice.detail;label.append(detail);row.append(avatar,label);
+        row.classList.toggle("selected", selected === voice.id);
+        row.setAttribute("aria-pressed", String(selected === voice.id));
         row.onclick = () => choose(voice.id,voice.name,voice.detail);
         get(personal ? "otherPersonal" : "presets").append(row);
       }
       filter();
-      if (presetsOnly) {
-        const first = voices.find(voice => !voice.id.startsWith("bn-personal"));
-        if (first) choose(first.id, first.name, first.detail);
-        else get("noVoices").hidden = false;
+      if (host || presetsOnly) {
+        const candidates = voices.filter(v => v.id !== "bn-personal");
+        const applied = host?.voiceContext?.().voice;
+        if (!host && !candidates.some(v => v.id === selected)) {
+          const first = candidates.find(v => v.id === applied) || candidates[0];
+          if (first) choose(first.id,first.name,first.detail);
+          else { stopPreview(); selected = ""; preview.hidden = true; }
+        }
+        window.updateVoiceTarget?.();
       }
-    } catch { get("presets").textContent = "Couldn’t load installed voices."; }
+    } catch {
+      if (version === libraryVersion) {
+        filter();
+        get("noVoices").hidden = true;
+        get("voiceLibraryError").hidden = false;
+      }
+    } finally {
+      if (version === libraryVersion) catalog.setAttribute("aria-busy","false");
+    }
   }
-  get("voicePlay").onclick = async () => {
-    const version = ++audition;
-    get("voicePlay").disabled = true;get("voiceMessage").textContent = "Rendering the sample…";
+  play.onclick = async () => {
+    if (!audio.paused) { audio.pause(); return; }
+    const text = get("sampleText").textContent, version = ++audition;
     try {
-      const res = await fetch("/api/render",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({voice:selected,text:"আজ একটু অন্যভাবে শুরু করি।"})});
-      if (!res.ok) throw Error((await res.json()).error);
-      const blob = await res.blob();
-      if (audition !== version) return;
-      if (audioURL) URL.revokeObjectURL(audioURL);
-      audioURL = URL.createObjectURL(blob);
-      const audio = get("voiceAudio");
-      audio.src = audioURL;audio.hidden = false;get("voiceMessage").textContent = "";
+      if (!audioURL || renderedText !== text) {
+        play.disabled = true; get("voiceMessage").textContent = "Preparing preview…";
+        request = new AbortController();
+        const res = await fetch("/api/render",{method:"POST",signal:request.signal,
+          headers:{"Content-Type":"application/json"},body:JSON.stringify({voice:selected,text,...renderSettings()})});
+        if (!res.ok) throw Error((await res.json()).error || "Couldn’t preview this voice.");
+        const blob = await res.blob();
+        if (version !== audition) return;
+        if (audioURL) URL.revokeObjectURL(audioURL);
+        audioURL = URL.createObjectURL(blob); renderedText = text;
+        audio.src = audioURL; audio.hidden = Boolean(host);
+      }
+      get("voiceMessage").textContent = "";
+      if (audio.ended) audio.currentTime = 0;
       await audio.play();
-    } catch(e) { if (audition === version) get("voiceMessage").textContent = e.message; }
-    finally { if (audition === version) get("voicePlay").disabled = false; }
+    } catch(e) { if (version === audition) get("voiceMessage").textContent = e.message; }
+    finally { if (version === audition) { play.disabled = false; request = null; setPlaybackState(); } }
   };
   const canvas = get("scope"), pen = canvas.getContext("2d");
   let micContext, frame, start, levels = [], excerptAudio = null;
@@ -200,22 +301,45 @@ const voiceRoom = (() => {
     frame = requestAnimationFrame(tick);
   }
   window.addEventListener("pagehide",stopMeter);
-  const host = window.parent !== window && window.parent.studioWorkspace;
   window.boothCanLeave = () => {
     if (document.body.classList.contains("live") || get("refRecord").disabled || get("record").disabled && !get("setup").hidden) {
       const notice = get(get("active").hidden ? "status" : "refStatus");
       notice.textContent = "Finish the microphone take before switching to the editor.";
       return false;
     }
-    audition++;
+    if (request) stopPreview(); else audio.pause();
     get("voicePlay").disabled = false;
     if (!get("voiceAudio").src) get("voiceMessage").textContent = "";
     return true;
   };
   window.updateVoiceTarget = () => {
     if (!host) return;
+    const context = host.voiceContext(), sample = context.sample || fallbackSample;
+    if (get("sampleText").textContent !== sample) {
+      stopPreview();
+      get("sampleText").textContent = sample;
+    }
+    const key = JSON.stringify([context.used,context.defaultVoice,context.settings]);
+    if (key !== groupKey) {
+      groupKey = key;
+      for (const row of document.querySelectorAll(".catalog .row[data-name]")) {
+        const id = row.dataset.voice;
+        const used = context.used.includes(id);
+        get(used ? "usedVoices" : id.startsWith("bn-personal") ? "otherPersonal" : "presets").append(row);
+        row.children[1].firstChild.textContent = context.settings[id]?.alias || row.dataset.name;
+        row.toggleAttribute("data-default",id === context.defaultVoice);
+      }
+      filter();
+    }
+    for (const row of document.querySelectorAll(".row")) {
+      const applied = row.id !== "personalRow" && row.dataset.voice === context.voice;
+      row.classList.toggle("applied",applied);
+      if (applied) row.setAttribute("aria-description","Assigned to this selection");
+      else row.removeAttribute("aria-description");
+    }
     for (const link of [get("useVoice"),document.querySelector(".editorLink")]) {
-      link.firstChild.textContent = host.voiceTarget()+" ";
+      const label = host.voiceTarget()+" ";
+      if (link.firstChild.textContent !== label) link.firstChild.textContent = label;
     }
   };
   window.updateVoiceTarget();
@@ -225,7 +349,10 @@ const voiceRoom = (() => {
         event.preventDefault();
         const id = link.id === "useVoice" ? selected : "bn-personal";
         if (!window.boothCanLeave()) return;
-        try { await host.applyVoice(id); }
+        try {
+          await host.applyVoice(id, link.id === "useVoice" ? {...renderSettings(),alias:get("voiceAlias").value.trim()} : undefined);
+          showLibrary(true);
+        }
         catch(e) { get(link.id === "useVoice" ? "voiceMessage" : "refStatus").textContent = e.message; }
       };
     }

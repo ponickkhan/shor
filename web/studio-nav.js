@@ -16,6 +16,21 @@ const studioNav = (() => {
     }
     return "Use for script";
   }
+  function voiceContext() {
+    const line = $("linePanel").hidden ? null : currentLine();
+    const source = (line?.text || project.draft || "").trimStart().slice(0,322).split(/\r?\n/,1)[0];
+    const chars = Array.from(source);
+    let sample = chars.slice(0,160).join("");
+    if (chars.length > 160 && /\s/u.test(sample)) sample = sample.replace(/\s+\S*$/u,"");
+    const chapters = project.chapters || [];
+    const used = new Set([project.voice, ...project.rows.map(r=>r.voice)]);
+    for (const {content} of chapters) if (content) {
+      used.add(content.voice);
+      for (const row of content.rows) used.add(row.voice);
+    }
+    return {voice:line?.voice || project.voice, defaultVoice:project.voice, used:[...used], sample:sample.trim(),
+      settings:project.voiceSettings || {}};
+  }
   async function syncVoices() {
     const response = await fetch("/api/voices");
     if (!response.ok) throw Error("Could not refresh the voice library.");
@@ -26,84 +41,90 @@ const studioNav = (() => {
     $("alignWords").hidden=!arranger.alignmentAvailable;
     update();
   }
-  let voiceLoadTimer;
   const loading = document.getElementById("voiceLoading");
+  const loadError = document.getElementById("voiceLoadError");
   function voiceReady() {
-    clearTimeout(voiceLoadTimer);
     panel.removeAttribute("aria-busy");
     loading.hidden = true;
   }
   function openBooth() {
+    loadError.hidden = true;
     panel.setAttribute("aria-busy","true");
-    voiceLoadTimer = setTimeout(() => { loading.hidden = false; }, 180);
+    loading.hidden = false;
     frame = document.createElement("iframe");
     frame.name = "voice-booth";
     frame.title = "Voice library and recording booth";
     frame.addEventListener("load", () => {
       if (!frame.contentWindow.voiceRoomStartup) {
         voiceReady();
-        loading.hidden = false;
-        loading.textContent = "Couldn’t open Voices. ";
-        const retry = document.createElement("button");
-        retry.textContent = "Retry";
-        retry.onclick = () => { frame.remove(); loading.textContent = "Opening voices…"; openBooth(); };
-        loading.append(retry);
+        frame.hidden = true;
+        loadError.hidden = false;
       }
     });
     frame.src = "my-voice.html";
     panel.append(frame);
   }
+  loadError.querySelector("button").onclick = () => { frame.remove(); openBooth(); };
   function ready() {
     enabled = true;
-    voicesLink.hidden = false;
+    voicesLink.hidden = location.protocol === "file:";
     sync();
   }
   function sync() {
-    if (!enabled) return;
-    const opening = location.hash === "#voices";
-    if (opening === !panel.hidden) return;
-    if (!opening && frame?.contentWindow.boothCanLeave?.() === false) {
-      history.pushState(null,"","#voices");
+    if (!enabled) {
+      if (location.hash !== "#voices") delete document.documentElement.dataset.openingVoices;
       return;
     }
-    const booth = frame?.contentDocument;
-    if (opening) {
-      generationHistory.stop();
-      clearTimeout(gapTimer);previewVersion++;$("player").pause();
-      for (const pop of document.querySelectorAll(":popover-open")) pop.hidePopover();
-      $("voiceProject").textContent = (project.title || "Untitled narration") + ($("linePanel").hidden ? "" : " · "+voiceTarget().replace("Use for line ","Line "));
-      if (!frame) openBooth();
-    } else {
-      booth?.querySelectorAll("audio").forEach(audio=>audio.pause());
+    delete document.documentElement.dataset.openingVoices;
+    const mode = location.hash === "#chapters" ? "chapters" : location.hash === "#voices" && !voicesLink.hidden ? "voices" : "editor";
+    const leavingVoice = !panel.hidden && mode !== "voices";
+    if (leavingVoice && frame?.contentWindow.boothCanLeave?.() === false) {
+      history.replaceState(null,"","#voices");
+      return;
+    }
+    if (leavingVoice) {
+      frame?.contentDocument?.querySelectorAll("audio").forEach(audio => audio.pause());
       syncVoices().catch(e=>say(e.message,true));
       checkTakes();
     }
-    panel.hidden = !opening;
-    for (const surface of document.querySelectorAll(".layout,.dock")) surface.inert = opening;
-    document.body.classList.toggle("studioVoices",opening);
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      (opening ? panel : document.querySelector(".paper")).animate(
-        [{opacity:.7, transform:"translateY(3px)"}, {opacity:1, transform:"translateY(0)"}],
-        {duration:150, easing:"ease-out"}
-      );
+    if (mode !== "editor") generationHistory.stop();
+    if (mode === "voices" && !frame) openBooth();
+    panel.hidden = mode !== "voices";
+    $("chapterDesk").hidden = mode !== "chapters";
+    speechWorkspace.setPanel(mode);
+    for (const [id, link] of [["editor",editor], ["voices",voicesLink], ["chapters",$("chaptersLink")]]) {
+      if (id === mode) link.setAttribute("aria-current","page");
+      else link.removeAttribute("aria-current");
     }
-    (opening ? voicesLink : editor).setAttribute("aria-current","page");
-    (opening ? editor : voicesLink).removeAttribute("aria-current");
-    document.title = (opening ? "Voices" : "Script desk")+" · Shor Studio";
-    if (opening) frame.contentWindow.updateVoiceTarget?.();
-    const focusField = !opening && editingField?.isConnected && !editingField.disabled && editingField.getClientRects().length && (editingField.id === "source" || editingField.id === "words-"+activeLine);
-    (opening ? voicesLink : focusField ? editingField : editor).focus({preventScroll:true});
+    if (mode === "voices") frame.contentWindow.updateVoiceTarget?.();
+    if (leavingVoice && mode === "editor" && editingField?.isConnected && editingField.getClientRects().length)
+      editingField.focus({preventScroll:true});
   }
-  async function applyVoice(id) {
+  async function applyVoice(id, settings) {
+    const chapter = project.activeChapter;
+    const target = $("linePanel").hidden ? null : currentLine();
     if (panel.hidden || busy || project.pendingJob) throw Error("A render is running. Try again when it finishes.");
     await syncVoices();
     if (panel.hidden) return;
+    if (busy || project.pendingJob || chapter !== project.activeChapter ||
+        target !== ($("linePanel").hidden ? null : currentLine()))
+      throw Error("The selection changed. Choose the voice again.");
+    if (conflict) throw Error("Reload to use the latest project version.");
     if (!available(id)) throw Error("This voice is unavailable. Select another voice.");
+    if (settings) {
+      project.voiceSettings = {...project.voiceSettings, [id]:settings};
+      addOptions($("voice"),project.voice);
+      addOptions($("lineVoice"),currentLine()?.voice || project.voice);
+      save();
+    }
     if (!$("linePanel").hidden && currentLine()) changeLineVoice(currentLine(),id);
     else { $("voice").value=id;$("voice").onchange(); }
     location.hash="editor";
   }
   window.addEventListener("hashchange",sync);
-  return {ready,applyVoice,voiceTarget,voiceReady};
+  function refreshTarget() {
+    if (!panel.hidden) frame?.contentWindow.updateVoiceTarget?.();
+  }
+  return {ready,applyVoice,voiceTarget,voiceContext,voiceReady,refreshTarget};
 })();
 window.studioWorkspace = studioNav;

@@ -29,11 +29,7 @@
 .mast #appearanceButton { font: 550 12px/1 var(--studio-sans); order: 1; }
 .mast #openExport .exportLabel { font: inherit; }
 #appearance { inset: var(--studio-header) 18px auto auto; }
-#voiceProject { display: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.studioVoices #voiceProject { display: block; }
-.studioVoices :is(#saved,#openExport,#editorHistory) { display: none; }
-.studioVoices :is(.layout,.dock) { visibility: hidden; }
-#voiceWorkspace { position: fixed; inset: var(--studio-header) 0 0; z-index: 3; background: var(--studio-bg); }
+#voiceWorkspace { position: relative; min-height: 0; min-width: 0; overflow: hidden; }
 #voiceWorkspace iframe { border: 0; display: block; width: 100%; height: 100%; }
 
 #editorHistory {
@@ -130,7 +126,7 @@
   body.studioProjects { padding-inline-start: var(--studio-rail); }
   .studioProjects .mast { margin-inline-start: calc(-1 * var(--studio-rail)); }
   body:has(.dock) .layout { margin-inline-start: var(--studio-rail); }
-  #voiceWorkspace { inset-inline-start: var(--studio-rail); }
+
   .mast .episodeTitle {
     position: absolute; left: 50%; transform: translateX(-50%); width: min(30vw, 460px);
     margin: 0; line-height: 1;
@@ -141,11 +137,11 @@
     font: 600 16px/1.4 var(--studio-sans);
   }
   .mast .episodeTitle #title:is(:hover,:focus) { background: var(--control-hover); }
-  .studioVoices .episodeTitle { display: none; }
 }
 
 .mast #studioNav .solidGlyph { display:block; fill:currentColor; stroke:none; box-sizing:border-box; }
 @media (max-width:1050px) {
+  .studioProjects .mast #studioNav { display: none; }
   .mast #studioNav a { display:inline-flex; align-items:center; gap:5px; }
   .mast #studioNav .solidGlyph { width:16px; height:16px; }
   .mast #studioNav a[aria-current=page] { background:#376ac4; color:white; }
@@ -170,12 +166,24 @@
 @media(max-width:1050px) {
   #studioNav #projectsLink { margin-inline-end: 3px; }
 }
+html[data-opening-voices] #clipDesk { display: none; }
+html[data-opening-voices] :is(#voiceWorkspace,#voiceLoading)[hidden] { display: block !important; }
+#voiceWorkspace { container-type: inline-size; }
+#voiceWorkspace iframe[hidden] { display: none; }
 #voiceWorkspace[aria-busy=true] iframe { visibility: hidden; }
-#voiceLoading {
-  position: absolute; z-index: 1; inset: 0; padding: clamp(24px,5vw,64px); box-sizing: border-box;
-  background: var(--studio-bg); color: var(--studio-muted); font: 13px/1.5 var(--studio-sans);
+#voiceLoading, #voiceLoadError { position: absolute; inset: 0; z-index: 1; background: var(--studio-bg); }
+#voiceLoadError { padding: var(--studio-gutter); }
+/* Reserve the inspector header, scrollable catalog and audition controls during startup. */
+.libraryStub { height:100%; box-sizing:border-box; display:flex; flex-direction:column; padding:0 16px; overflow:hidden; background:var(--studio-panel); }
+.libraryStub > .sk:first-child { flex:none; width:44px; height:13px; margin:18px 0 31px; }
+.libraryStub .searchStub { flex:none; height:34px; border-radius:7px; }
+.catalogStub { min-height:0; flex:1; overflow:hidden; margin-top:22px; }
+.catalogStub .sk {
+  height:47px; background:linear-gradient(var(--sk-color) 0 0) left center / 30px 32px no-repeat,
+    linear-gradient(var(--sk-color) 0 0) 40px 13px / 36% 9px no-repeat,
+    linear-gradient(var(--sk-color) 0 0) 40px 28px / 48% 6px no-repeat;
 }
-#voiceLoading .loadingLines { display: block; width: min(520px,90%); height: 78px; margin-block-end: 12px;
-  background: linear-gradient(var(--control-hover) 0 0) left top / 38% 18px,
-    linear-gradient(var(--control-hover) 0 0) left 36px / 86% 9px,
-    linear-gradient(var(--control-hover) 0 0) left 58px / 66% 9px; background-repeat: no-repeat; }
+.previewStub { flex:none; margin:0 -16px; padding:14px 16px; background:var(--control-face); border-top:1px solid var(--surface-edge); }
+.previewStub .sk:first-child { width:40%; height:25px; }
+.previewStub .sk:nth-child(2) { margin:12px 0; width:80%; height:10px; }
+.previewStub .sk:last-child { height:33px; border-radius:7px; }

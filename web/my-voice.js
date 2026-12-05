@@ -14,7 +14,15 @@ async function refresh() {
   const state = await api("status");
   await voiceRoom.library();
   document.querySelector(".console").hidden = !state.enrolled && (state.occupied || !state.ready);
-  el("setup").hidden = state.occupied || !state.ready;
+  const repeat = el("repeatVerification"), setup = el("setup"), message = el("status");
+  if (state.enrolled) {
+    if (!repeat.contains(setup)) repeat.append(setup,message);
+  } else if (repeat.contains(setup)) {
+    el("active").before(setup,message);
+    repeat.open = false;
+  }
+  setup.hidden = state.occupied || !state.ready;
+  repeat.hidden = !state.enrolled || setup.hidden;
   el("active").hidden = !state.enrolled;
   el("refReset").hidden = !state.prepared;
   el("referenceState").textContent = state.prepared ? "My voice uses your prepared narration excerpt." : "My voice currently uses your enrollment take.";

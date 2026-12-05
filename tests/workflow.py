@@ -71,6 +71,8 @@ def run():
                 expect(ready_to_play).to_be_disabled()
                 page.get_by_role("button",name="Render pending").click()
                 expect(ready_to_play).to_be_enabled(timeout=30000)
+                expect(page.locator("#generationHistory")).to_be_visible()
+                expect(page.locator("#historyList li:visible")).to_have_count(1)
                 page.locator("#playAll").click()
                 page.wait_for_function("document.querySelector('audio').currentTime>0")
                 page.locator("#toggle").click()
@@ -137,10 +139,23 @@ def run():
                 expect(ready_to_play).to_be_enabled()
                 versions = page.locator("#historyList li")
                 expect(versions).to_have_count(3)
+                expect(page.locator("#historyList li:visible")).to_have_count(1)
                 page.click("#historyExpand")
-                expect(versions.first.locator("[data-current]")).to_be_visible()
+                expect(versions.first).to_contain_text("Take 3")
+                expect(page.locator("#currentTakeLabel")).to_have_text("Current take · 3")
                 # The first version was recorded before the wording changed.
-                expect(versions.last.locator(".historyUse")).to_be_disabled()
+                expect(versions.last).to_contain_text("Earlier text")
+                versions.last.locator(".historyPlay").click()
+                expect(versions.last.locator(".historyPlay")).to_have_attribute("aria-pressed","true")
+                versions.last.locator(".historyPlay").click()
+                expect(versions.last.locator(".historyPlay")).to_have_attribute("aria-pressed","false")
+                versions.last.locator(".historyText").click()
+                expect(versions.last.locator(".historyPopup:popover-open p")).to_have_text(SCRIPT.splitlines()[0])
+                page.keyboard.press("Escape")
+                versions.last.locator(".historyMore").click()
+                with page.expect_download() as old_take:
+                    versions.last.get_by_role("button",name="Download WAV").click()
+                assert waveform(old_take.value.path().read_bytes()) == before[0]
                 expect(versions.last.locator(".historyPlay")).to_be_enabled()
                 assert len(requests)==3
                 expect(page.locator("#lineListen")).to_have_accessible_name("Play new take")
@@ -150,6 +165,18 @@ def run():
                 expect(ready_to_play).to_be_enabled()
                 assert cards.first.locator(".words").input_value() == EDIT
                 assert page.locator("#lineVoice").input_value() == "bn-brisk"
+                page.click("#historyExpand")
+                versions.last.locator(".historyMore").click()
+                versions.last.get_by_role("button",name="Restore text and Take 1").click()
+                expect(cards.first.locator(".words")).to_have_value(SCRIPT.splitlines()[0])
+                versions.nth(1).locator(".historyMore").click()
+                versions.nth(1).get_by_role("button",name="Restore text and Take 2").click()
+                expect(cards.first.locator(".words")).to_have_value(EDIT)
+                expect(page.locator("#currentTakeLabel")).to_have_text("Current take · 2")
+                expect(versions.first).to_contain_text("Take 3")
+                versions.first.locator(".historyMore").click()
+                versions.first.get_by_role("button",name="Use Take 3").click()
+                expect(page.locator("#currentTakeLabel")).to_have_text("Current take · 3")
                 # Empty source failure preserves all existing takes; a reorder reuses them.
                 page.locator("#fullView").click()
                 source.fill("   ")

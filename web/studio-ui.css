@@ -86,11 +86,11 @@
 @media(prefers-reduced-motion:no-preference) {
   @view-transition { navigation:auto; }
   ::view-transition-group(root) { animation:none; }
-  ::view-transition-old(root) { animation: studio-depart 120ms ease-out both; }
-  ::view-transition-new(root) { animation: studio-arrive 150ms ease-out both; mix-blend-mode: normal; }
-  @keyframes studio-depart { to { opacity: 0; } }
+  ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-new(root) { animation: studio-arrive 125ms ease-out both; mix-blend-mode: normal; }
   @keyframes studio-arrive { from { opacity: 0; } to { opacity: 1; } }
   #studioNav { view-transition-name: studio-navigation; }
+  ::view-transition-group(studio-navigation) { animation: none; }
   ::view-transition-old(studio-navigation) { display: none; }
   ::view-transition-new(studio-navigation) { animation: none; }
 }
@@ -103,4 +103,12 @@ svg[data-icon] path { fill: currentColor; stroke: none; }
   --room-title: 620 clamp(26px, 3vw, 40px)/1.12 var(--studio-sans);
   --surface-edge: color-mix(in srgb, var(--studio-text) 13%, var(--control-face));
   --room-radius: 14px;
+}
+
+/* Static geometry is visible on the first paint; only the tone changes on slow loads. */
+:root { --sk-color: color-mix(in srgb, var(--studio-text) 10%, var(--studio-bg)); }
+.sk { display: block; background: var(--sk-color); border-radius: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sk { animation: skeleton-tone 1.6s ease-in-out .35s infinite alternate; }
+  @keyframes skeleton-tone { to { opacity: .54; } }
 }

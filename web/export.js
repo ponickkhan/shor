@@ -4,7 +4,9 @@ const ExportMenu = (() => {
   let format = "wav", working = false, message = "", historyTab = false;
   let caps = {mp3:false, clips:false};
   function filename() {
-    const title = (project.title || "").trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,"-").slice(0,100).replace(/[. ]+$/,"");
+    const chapter = project.chapters?.find(c => c.id === project.activeChapter);
+    const label = project.chapters?.length > 1 ? [project.title,chapter.name].filter(Boolean).join(" - ") : project.title;
+    const title = (label || "").trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,"-").slice(0,100).replace(/[. ]+$/,"");
     const tones = project.rows.some(r=>r.voice==="tone");
     const base = !title || title==="Untitled narration" ? "shor" : title;
     return base + (tones ? "-includes-demo-tones" : base==="shor" ? "-voice-over" : "");
@@ -17,7 +19,9 @@ const ExportMenu = (() => {
     const frames = known ? rows.reduce((sum,r,i)=>sum+ClipTrim.length(r)+(i+1<rows.length?AudioFiles.gapAfter(r):0),0) : 0;
     const t = Math.round(frames / AudioFiles.rate);
     const duration = Math.floor(t/60) + ":" + String(t%60).padStart(2,"0");
-    $("exportProject").textContent = project.title || "Untitled narration";
+    const chapter = project.chapters?.find(c => c.id === project.activeChapter);
+    $("exportProject").textContent = [project.title || "Untitled narration",
+      project.chapters?.length > 1 && chapter?.name].filter(Boolean).join(" / ");
     $("exportMeta").textContent = [rows.length+" "+(rows.length===1?"line":"lines"),known?duration:"",rows.length-pending.length+" ready"].filter(Boolean).join("  ·  ");
     $("exportVoices").replaceChildren(...Array.from(voices,([voice,count])=>{
       const line=document.createElement("div"), name=document.createElement("span"), total=document.createElement("span");

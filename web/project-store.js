@@ -17,10 +17,12 @@ const ProjectStore = (() => {
     });
   }
   function describe(id,project,updated){
+    const contents = project.chapters?.map(chapter => chapter.content || project) || [project];
     return {id,title:project.title || "Untitled narration",series:project.series || "",
-      archived:!!project.archived,script:project.draft || "", lines:project.rows.length,
-      rendered:project.rows.filter(r=>r.clip || r.remote).length,
-      draft:project.draft!==project.applied,updated};
+      archived:!!project.archived,script:contents.map(c=>c.draft || "").join("\n").trim(),
+      lines:contents.reduce((sum,c)=>sum+c.rows.length,0),
+      rendered:contents.reduce((sum,c)=>sum+c.rows.filter(r=>r.clip || r.remote).length,0),
+      draft:contents.some(c=>c.draft!==c.applied),updated};
   }
   function write(store,id,project,rev){
     store.put({project,rev},id);

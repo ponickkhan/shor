@@ -67,6 +67,7 @@ function projectRow(project) {
 }
 
 function paint() {
+  if (!projectsLoaded) return;
   const query = fold($("search").value.trim());
   const series = $("seriesFilter").value;
   const archived = $("collectionArchived").checked;
@@ -85,13 +86,21 @@ function paint() {
   $("list").replaceChildren(...items.map(projectRow));
 }
 
+const library = document.querySelector(".projectTable");
+const skeleton = library.querySelector(".projectSkeleton");
+const placeholderRow = skeleton.firstElementChild;
+skeleton.append(placeholderRow.cloneNode(true), placeholderRow.cloneNode(true));
+let refreshVersion = 0, projectsLoaded = false;
+
 async function refresh() {
-  const library = document.querySelector(".projectTable");
-  const skeleton = library.querySelector(".projectSkeleton");
-  const timer = setTimeout(() => { if (library.getAttribute("aria-busy") === "true") skeleton.hidden = false; }, 180);
+  const version = ++refreshVersion;
+  library.setAttribute("aria-busy","true");
   try {
     db ||= await ProjectStore.connect();
-    projects = await ProjectStore.list(db);
+    const next = await ProjectStore.list(db);
+    if (version !== refreshVersion) return;
+    projects = next;
+    projectsLoaded = true;
     const archivedCount = projects.filter(project => project.archived).length;
     $("countActive").textContent = projects.length - archivedCount;
     $("countArchived").textContent = archivedCount;
@@ -105,11 +114,15 @@ async function refresh() {
     $("newProject").disabled = $("importProject").disabled = false;
     paint();
   } catch {
-    $("count").textContent = "Could not open local project storage.";
+    if (version === refreshVersion) {
+      $("count").textContent = "Could not open local project storage.";
+      document.querySelector(".list-head").hidden = !$("list").childElementCount;
+    }
   } finally {
-    clearTimeout(timer);
-    skeleton.hidden = true;
-    library.setAttribute("aria-busy","false");
+    if (version === refreshVersion) {
+      skeleton.remove();
+      library.setAttribute("aria-busy","false");
+    }
   }
 }
 

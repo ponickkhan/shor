@@ -13,9 +13,9 @@ VOICES = {
 }
 
 
-def synthesize(text, voice):
+def synthesize(text, voice, speed=1, volume=1):
     if voice in neural_voice.PRESETS:
-        return neural_voice.synthesize(text, voice)
+        return neural_voice.synthesize(text, voice, speed, volume)
     from espeakng_loader import get_data_path, get_library_path
 
     lib = C.CDLL(get_library_path())
@@ -33,7 +33,8 @@ def synthesize(text, voice):
         return 0
 
     lib.espeak_SetSynthCallback(receive)
-    lib.espeak_SetParameter(1, VOICES[voice]["speed"], 0)
+    lib.espeak_SetParameter(1, round(VOICES[voice]["speed"] * speed), 0)
+    lib.espeak_SetParameter(2, round(100 * volume), 0)
     lib.espeak_SetParameter(3, VOICES[voice]["pitch"], 0)
     encoded = text.encode("utf-8") + b"\0"
     lib.espeak_Synth.argtypes = [C.c_char_p, C.c_size_t, C.c_uint, C.c_int,
@@ -50,4 +51,4 @@ def synthesize(text, voice):
 
 if __name__ == "__main__":
     phrase = sys.stdin.buffer.read().decode("utf-8")
-    sys.stdout.buffer.write(synthesize(phrase, sys.argv[1]))
+    sys.stdout.buffer.write(synthesize(phrase, sys.argv[1], *map(float, sys.argv[2:])))

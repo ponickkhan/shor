@@ -109,3 +109,147 @@ body.closed #library { display: none; }
 .catalog .row .avatar[data-voice] {
   color: white; background: hsl(var(--speaker-hue) 22% 30%); border: 0; border-radius: 50%;
 }
+
+
+.previewHeading { display:none; }
+#voicePlay[data-playing=true] svg { display:none; }
+#voicePlay[data-playing=true]::before {
+  content:""; width:12px; height:13px; box-sizing:border-box; border-inline:4px solid currentColor;
+}
+
+/* The picker is one inspector: fixed tools, a scrolling list, and an audition dock. */
+.voiceSidebar { --inset:16px; background:var(--studio-panel); }
+.voiceSidebar .shell { display:block; height:100dvh; min-height:0; }
+.voiceSidebar:not(.closed) #workspace { display:none; }
+.voiceSidebar #library {
+  position:static; box-sizing:border-box; width:100%; height:100%;
+  display:flex; flex-direction:column; padding:0; border:0; border-radius:0; box-shadow:none;
+  background:var(--studio-panel); overflow:hidden;
+}
+.voiceSidebar.closed #library { display:none; }
+.voiceSidebar #library h2, .voiceSidebar .bar {
+  box-sizing:border-box; height:49px; min-height:49px; margin:0; display:flex; align-items:center;
+  padding:0 var(--inset); border-bottom:1px solid var(--studio-rule); font:620 16px/1.25 var(--studio-sans);
+}
+.voiceSidebar #library .search {
+  flex:none; min-height:34px; gap:7px; margin:13px var(--inset) 4px; padding:4px 9px;
+  border:1px solid var(--surface-edge); border-radius:7px; background:var(--control-face);
+}
+.voiceSidebar .search:focus-within { outline:2px solid var(--ring); outline-offset:1px; }
+.voiceSidebar .search input:focus-visible { outline:0; }
+.voiceSidebar .catalog { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin; padding:0 10px 12px; }
+.voiceSidebar .catalog h3 { margin:17px 6px 5px; color:var(--studio-muted); font:570 11px/1.4 var(--studio-sans); letter-spacing:.01em; }
+.voiceSidebar .catalog .row {
+  border:1px solid transparent; border-radius:8px; min-height:47px; padding:6px; gap:9px; line-height:1.4;
+  background:transparent; font-size:14px; font-weight:560;
+}
+.voiceSidebar .catalog .row:hover { background:var(--control-hover); }
+.voiceSidebar .catalog .row.selected { background:var(--control-face); border-color:var(--surface-edge); }
+.voiceSidebar .row > span:nth-child(2) { min-width:0; overflow-wrap:anywhere; }
+.voiceSidebar .row small { font:450 11px/1.45 var(--studio-sans); margin-top:1px; }
+.voiceSidebar .row.applied::after {
+  content:""; margin-inline-start:auto; margin-inline-end:5px; width:9px; height:5px; flex:none;
+  border-inline-start:2px solid var(--ring); border-bottom:2px solid var(--ring); transform:rotate(-45deg);
+}
+.voiceSidebar .catalog .avatar[data-voice], .voiceSidebar .previewIdentity {
+  --tint-ink:hsl(var(--speaker-hue) 32% 46%);
+  display:grid; place-items:center; flex:none; width:30px; height:32px; border-radius:8px; border:0;
+  color:color-mix(in srgb,var(--tint-ink) 60%,var(--studio-text));
+  background:color-mix(in srgb,var(--tint-ink) 13%,var(--control-face));
+}
+.voiceSidebar .catalog .avatar svg,.voiceSidebar .previewIdentity svg { width:17px; height:17px; }
+.voiceSidebar #personalRow:not(.applied)::after { content:"›"; font-size:19px; margin-inline-start:auto; padding-inline-end:5px; color:var(--studio-muted); }
+.voiceSidebar #voiceDetail {
+  flex:none; margin:0; padding:12px var(--inset); border:0; border-top:1px solid var(--surface-edge);
+  border-radius:0; background:var(--control-face);
+}
+.voiceSidebar .previewHeading { display:flex; align-items:center; gap:9px; }
+.voiceSidebar .previewHeading > div { min-width:0; }
+.voiceSidebar .previewHeading small { display:block; font:500 11px/1.45 var(--studio-sans); color:var(--studio-muted); }
+.voiceSidebar .previewHeading strong { display:block; font:600 14px/1.45 var(--studio-sans); overflow-wrap:anywhere; }
+.voiceSidebar #previewTime { margin-inline-start:auto; flex:none; font:10px var(--studio-mono); color:var(--studio-muted); }
+.voiceSidebar #detailText { display:none; }
+.voiceSidebar #voiceDetail .reading {
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  font:450 14px/1.55 var(--studio-sans); margin:9px 0 12px; padding:0; border:0;
+  background:transparent; color:var(--studio-muted); overflow-wrap:anywhere;
+}
+.voiceSidebar #voiceDetail .actions { display:grid; grid-template-columns:minmax(78px,.8fr) minmax(0,1.3fr); gap:6px; }
+.voiceSidebar #voiceDetail .actions > * { display:flex; align-items:center; justify-content:center; padding:6px 5px; min-height:33px; gap:6px; border-radius:7px; font:570 12px/1.4 var(--studio-sans); }
+.voiceSidebar #voicePlay { border:1px solid var(--surface-edge); background:transparent; color:var(--studio-text); }
+.voiceSidebar #voicePlay:hover:enabled { background:var(--control-hover); }
+.voiceSidebar #useVoice { color:var(--studio-bg); background:var(--studio-text); border:1px solid transparent; }
+.voiceSidebar #voiceDetail .actions svg { width:14px; height:14px; }
+.voiceSidebar #voiceMessage:not(:empty),.voiceSidebar .catalog p { margin:8px 0 0; font:12px/1.5 var(--studio-sans); color:var(--studio-muted); }
+.voiceSidebar #workspace { height:100%; min-width:0; background:var(--studio-panel); overflow:auto; scrollbar-width:thin; }
+.voiceSidebar .page { padding:0 var(--inset) 18px; }
+.voiceSidebar .bar { position:sticky; top:0; z-index:3; margin:0 calc(-1 * var(--inset)) 12px; padding-inline:10px var(--inset); background:var(--studio-panel); gap:6px; }
+.voiceSidebar .bar h1 { min-width:0; font:620 16px/1.3 var(--studio-sans); }
+.voiceSidebar #libraryToggle { width:30px; height:32px; border:0; border-radius:6px; }
+.voiceSidebar #libraryToggle svg { width:18px; height:18px; }
+.voiceSidebar .page .apiLink { margin-top:18px; font-size:11px; }
+.voiceSidebar .console { margin:0 0 16px; padding:11px 12px; border-radius:9px; }
+.voiceSidebar .console canvas { height:40px; margin-block:7px; }
+.voiceSidebar .console output { font-size:17px; }
+.voiceSidebar .consoleMic { width:23px; height:23px; border-radius:6px; }
+.voiceSidebar .consoleHead span { gap:5px; }
+.voiceSidebar .consoleFoot { font-size:9px; }
+.voiceSidebar :is(#setup,#prepareFields) { margin:0; padding:0; background:none; border:0; }
+.voiceSidebar .page h2 { font-size:15px; }
+.voiceSidebar .page p { font-size:12px; line-height:1.5; }
+.voiceSidebar #booth .reading { padding:8px 10px; margin:10px 0; border-left:2px solid var(--control-line); background:var(--control-face); font-size:16px; line-height:1.65; }
+.voiceSidebar .actions { flex-wrap:wrap; gap:6px; }
+.voiceSidebar .page :is(.actions button,.import,.editorLink,#refPreview,#refUse) { padding:7px 10px; border-radius:7px; font-size:12px; }
+.voiceSidebar :is(audio,input,textarea,canvas,fieldset) { min-width:0; max-width:100%; }
+@media(max-height:355px) {
+  .voiceSidebar #voiceDetail { padding-block:8px; }
+  .voiceSidebar #voiceDetail .reading { -webkit-line-clamp:1; margin-block:4px 6px; }
+}
+@media(max-height:245px) {
+  .voiceSidebar #library { overflow:auto; }
+  .voiceSidebar .catalog { flex:none; overflow:visible; }
+}
+
+@media(pointer:coarse) {
+  .voiceSidebar #voiceDetail .actions > *, .voiceSidebar #libraryToggle { min-height:42px; }
+}
+
+.voiceSidebar #library .search {
+  margin:0; padding:0 var(--inset); min-height:44px; border:0; border-bottom:1px solid var(--studio-rule);
+  border-radius:0; background:transparent;
+}
+.voiceSidebar .catalog { padding:0 var(--inset) 16px; }
+.voiceSidebar .catalog h3 { margin:18px 0 8px; font-size:13px; font-weight:570; color:var(--studio-text); }
+.voiceSidebar .catalog :is(#usedVoices,#presets,#otherPersonal):has(.row:not([hidden])) {
+  padding:1px 8px; background:var(--control-face); border:1px solid var(--surface-edge); border-radius:10px;
+}
+.voiceSidebar .catalog :is(.row,.row.selected) { border:0; background:transparent; }
+.voiceSidebar .catalog .row:not([hidden]) ~ .row:not([hidden]) { border-top:1px solid var(--studio-rule); border-radius:0; }
+.voiceSidebar .catalog .row:hover { background:var(--control-hover); }
+.voiceSidebar .row[data-default] small::before { content:"Default · "; }
+.voiceSidebar #voiceDetail { padding:0; border:0; background:transparent; }
+.voiceSidebar #voiceSettings { margin:4px 0 18px; }
+.voiceSidebar #voiceSettings label { display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:550; }
+.voiceSidebar #voiceAlias { width:100%; margin-top:6px; padding:9px 10px; border:1px solid var(--surface-edge); border-radius:8px; background:var(--control-face); }
+.voiceSidebar #renderSettings h2 { margin:20px 0 8px; font:560 14px/1.4 var(--studio-sans); }
+.voiceSidebar .settingCard { padding:12px; border:1px solid var(--surface-edge); border-radius:12px; background:var(--control-face); }
+.voiceSidebar .settingCard output { font-weight:480; font-variant-numeric:tabular-nums; color:var(--studio-muted); }
+.voiceSidebar .rangeEnds { display:flex; justify-content:space-between; font-size:11px; color:var(--studio-muted); }
+.voiceSidebar .rangeEnds + label { margin-top:16px; }
+.voiceSidebar .settingCard input { width:100%; height:28px; margin:1px 0 0; appearance:none; background:transparent; cursor:pointer; }
+.voiceSidebar .settingCard input::-webkit-slider-runnable-track { height:4px; border-radius:4px; background:linear-gradient(to right,var(--studio-text) var(--fill),var(--surface-edge) var(--fill)); }
+.voiceSidebar .settingCard input::-webkit-slider-thumb { appearance:none; width:13px; height:13px; border-radius:50%; background:var(--studio-text); margin-top:-4.5px; }
+.voiceSidebar .settingCard input::-moz-range-track { height:4px; background:var(--surface-edge); }
+.voiceSidebar .settingCard input::-moz-range-progress,.voiceSidebar .settingCard input::-moz-range-thumb { background:var(--studio-text); }
+.voiceSidebar #voiceDetail .previewHeading { margin-bottom:14px; }
+.voiceSidebar #voiceDetail .previewHeading > div small { display:none; }
+.voiceSidebar .bar #libraryToggle { width:auto; gap:1px; color:var(--studio-muted); }
+.voiceSidebar #libraryToggle::before { content:"Voices"; }
+.voiceSidebar #libraryToggle svg { transform:rotate(180deg); width:14px; }
+
+.voiceSidebar .bar .previewIdentity { width:22px; height:22px; border-radius:6px; }
+.voiceSidebar .bar .previewIdentity svg { width:14px; height:14px; }
+.voiceSidebar #voiceDetail .previewHeading { margin:0 0 4px; }
+.voiceSidebar #voiceDetail .previewHeading strong { display:none; }
+.voiceSidebar #voiceDetail .previewHeading small { display:block; }
+.voiceSidebar #voiceDetail .reading { margin-top:2px; }

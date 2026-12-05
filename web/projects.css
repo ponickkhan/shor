@@ -136,7 +136,8 @@ textarea { resize: vertical; line-height: 1.65; min-height: 110px; }
 .projectsRoom .workspace { max-width: 1180px; }
 .projectHeading { display: grid; gap: 4px; }
 .projectHeading h1 { font: var(--room-title); letter-spacing: -.05em; }
-.projectHeading #count { font-size: 13px; }
+.projectHeading #count { font-size: 13px; min-height: 1lh; }
+.projectHeading .countStub { width: 7ch; height: .65em; transform: translateY(.4em); }
 .collections { border: 0; padding: 0; margin: 0; min-width: 0; }
 .collections legend { font: 550 12px/1.5 var(--studio-sans); color: var(--studio-muted); margin-bottom: 6px; padding: 0; }
 .projectLibraryPane .collections label {
@@ -179,9 +180,12 @@ textarea { resize: vertical; line-height: 1.65; min-height: 110px; }
   .projectsRoom .project { gap: 5px; }
 }
 
-.projectSkeleton { padding: 4px 16px; }
-.projectSkeleton i { display: block; height: 58px; border-bottom: 1px solid var(--studio-rule);
-  background: linear-gradient(var(--control-hover) 0 0) left center / 32px 34px,
-    linear-gradient(var(--control-hover) 0 0) 46px 19px / 30% 8px,
-    linear-gradient(var(--control-hover) 0 0) 46px 34px / 48% 5px; background-repeat: no-repeat; }
-.projectSkeleton i:last-child { border: 0; }
+.projectSkeleton .document-icon { background: var(--sk-color); }
+.projectSkeleton .copy { flex: 1; }
+.projectSkeleton .copy :is(strong,.excerpt) { position: relative; height: 1lh; }
+.projectSkeleton .copy .sk { position: absolute; inset-block: 0; margin-block: auto; width: 47%; height: 11px; }
+.projectSkeleton .excerpt .sk { width: 75%; height: 7px; }
+.projectSkeleton .project-row:nth-child(2) strong .sk { width: 64%; }
+.projectSkeleton .audioStub { width: 54px; height: 8px; }
+.projectSkeleton time { width: 45px; height: 8px; }
+.projectSkeleton .moreStub { width: 15px; height: 4px; margin-inline-start: 10px; }

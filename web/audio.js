@@ -30,13 +30,13 @@ const AudioFiles = (() => {
     const frequency = 220 + hash % 250;
     return pack(Int16Array.from({length}, (_, i) => Math.round(2500 * Math.sin(i * 2 * Math.PI * frequency / rate) * Math.sin(Math.PI*i/length)**2)));
   }
-  async function synth(text, voice, regenerate=false) {
+  async function synth(text, voice, regenerate=false, settings={}) {
     if (voice === "tone") return tone(text);
     const controller = new AbortController();
     const deadline = setTimeout(() => controller.abort(), 315000);
     try {
       const response = await fetch("/api/render", {method:"POST", headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({text,voice,regenerate}), signal:controller.signal});
+        body:JSON.stringify({text,voice,regenerate,speed:settings.speed,volume:settings.volume}), signal:controller.signal});
       if (!response.ok) throw Error((await response.json()).error || "Render failed.");
       return await response.blob();
     } catch (error) {

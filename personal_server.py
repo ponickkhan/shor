@@ -127,7 +127,7 @@ class PersonalEditor(server.EditorHandler):
             if not isinstance(body,dict):
                 raise ValueError("Send a script field.")
             key=body.get("voice",voice.EPISODE if voice.has_episode() else voice.VOICE)
-            status=jobs.start(body.get("script"),key)
+            status=jobs.start(body.get("script"),key,*server.render_settings(body))
             return self.answer(202,status)
         except BlockingIOError as error:
             return self.answer(429,{"error":str(error)})
@@ -325,13 +325,13 @@ class PersonalEditor(server.EditorHandler):
 preset_render = server.render
 
 
-def render(text, key, regenerate=False):
+def render(text, key, regenerate=False, speed=1, volume=1):
     if key not in (voice.VOICE, voice.EPISODE):
-        return preset_render(text, key)
+        return preset_render(text, key, speed=speed, volume=volume)
     if not LOCK.acquire(blocking=False):
         raise BlockingIOError("The personal voice worker is busy. Retry when it finishes.")
     try:
-        return jobs.render_line(text, key, regenerate=regenerate)
+        return jobs.render_line(text, key, regenerate=regenerate, speed=speed, volume=volume)
     finally:
         LOCK.release()
 

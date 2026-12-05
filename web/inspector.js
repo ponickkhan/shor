@@ -31,15 +31,15 @@ const speechWorkspace = (() => {
       actionTrigger.focus({preventScroll:true});
     }
   }, true);
-  let speechSelected = false;
+  let speechSelected = false, panel = "editor";
 
   function sync() {
-    const speechVisible = !compact.matches || speechSelected;
+    const speechVisible = panel === "editor" && (!compact.matches || speechSelected);
     if (!speechVisible) actions.open = false;
     desk.hidden = !speechVisible;
-    paper.hidden = compact.matches && speechSelected;
+    paper.hidden = compact.matches && (speechSelected || panel !== "editor");
     speechButton.setAttribute("aria-pressed", String(speechSelected));
-    scriptButton.setAttribute("aria-pressed", String(!speechSelected));
+    scriptButton.setAttribute("aria-pressed", String(!speechSelected && panel === "editor"));
 
     const lineParent = speechVisible && !lineTools.hidden ? voiceSection : lineTools;
     const scriptParent = speechVisible && lineTools.hidden ? voiceSection : el("scriptTools");
@@ -51,11 +51,12 @@ const speechWorkspace = (() => {
     voiceSection.hidden = !speechVisible;
   }
   function showScript() {
+    if (panel !== "editor") location.hash = "editor";
     if (!speechSelected) return;
     speechSelected = false;
     sync();
   }
-  speechButton.onclick = () => { speechSelected = true; sync(); };
+  speechButton.onclick = () => { speechSelected = true; if (panel !== "editor") location.hash = "editor"; sync(); };
   scriptButton.onclick = showScript;
   el("editClip").addEventListener("click", showScript, true);
   el("locate").addEventListener("click", showScript, true);
@@ -69,5 +70,5 @@ const speechWorkspace = (() => {
   new MutationObserver(sync).observe(lineTools, {attributes:true, attributeFilter:["hidden"]});
   placeSpeed();
   sync();
-  return {showScript};
+  return {showScript, setPanel(mode) { panel = mode; sync(); }};
 })();

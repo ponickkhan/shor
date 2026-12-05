@@ -54,8 +54,6 @@ html[data-theme="light"] {
   & .mixFader input::-moz-range-thumb,& #zoomSlider::-moz-range-thumb{background:#253c2c}
   & #clipDesk .clipSection:where(:not(#inspectorVoice)) button,& #trimPanel button{color:var(--text);background:var(--surface);border-color:var(--edge)}
   & #clipDesk .clipSection:where(:not(#inspectorVoice)) button:hover:enabled{background:var(--surface-hover)}
-  & #clipDesk #muteLine[aria-pressed=true]{background:#f3decc}
-  & #clipDesk #muteLine[aria-pressed=true] svg{stroke:#843c13}
   & :is(.transport button,.deck .zoomTools button,.deck #toolsToggle,.deck .playOptions button,#mobilePlayback .playOptions button,.trackBed #compactLane,.track #monitorVoice,#followScript,.dock #readAlong button){color:var(--muted);border-color:var(--edge)}
   & .dock .transport button#toggle{background:var(--action);color:var(--action-ink)}
   & .transport #toggle:hover:enabled{background:color-mix(in srgb,var(--action) 92%,black);color:var(--action-ink)}

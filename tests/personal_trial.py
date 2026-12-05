@@ -48,12 +48,12 @@ def main():
         tmp = Path(directory)
         voice.HOME = tmp/"profile"
         original_worker = voice.run_worker
-        def isolated_worker(mode, data, timeout):
+        def isolated_worker(mode, data, timeout, *settings):
             if mode != "render":
-                return original_worker(mode,data,timeout)
+                return original_worker(mode,data,timeout,*settings)
             # Fresh, isolated profile across the worker boundary.
-            code = "import personal_voice as v,sys;from pathlib import Path;v.HOME=Path(sys.argv[1]);sys.stdout.buffer.write(v.make_take(sys.stdin.buffer.read().decode(),v.profile()))"
-            p=subprocess.run([str(voice.PYTHON),"-c",code,str(voice.HOME)],cwd=ROOT,input=data,stdout=subprocess.PIPE,env=voice.private_env(),timeout=timeout,check=True)
+            code = "import personal_voice as v,sys;from pathlib import Path;v.HOME=Path(sys.argv[1]);sys.stdout.buffer.write(v.prepare_renderer(v.profile(),speed=float(sys.argv[2]),volume=float(sys.argv[3]))(sys.stdin.buffer.read().decode()))"
+            p=subprocess.run([str(voice.PYTHON),"-c",code,str(voice.HOME),*map(str,settings or (1,1))],cwd=ROOT,input=data,stdout=subprocess.PIPE,env=voice.private_env(),timeout=timeout,check=True)
             return p.stdout
         voice.run_worker = isolated_worker
         digits = itertools.cycle((1,5,2,8,3,9))
@@ -71,7 +71,7 @@ def main():
             browser=p.chromium.launch(executable_path="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",args=["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-audio-capture="+str(path)+"%noloop"])
             page=browser.new_page(accept_downloads=True)
             page.goto(url+"/my-voice.html");page.wait_for_selector("iframe[name=voice-booth]")
-            booth=page.frame(name="voice-booth")
+            booth=page.frame(name="voice-booth");booth.click("#personalRow")
             assert voice.heard_digits("1, five, two, 8-3-9.") == "152839"
             # Feed a genuinely incorrect spoken code to the isolated endpoint first.
             headers={"X-Shor-Local":"1"}
@@ -114,7 +114,7 @@ def main():
                 assert w.getnframes()>22050
                 print("Exported two rendered Bengali segments:",round(w.getnframes()/22050,2),"seconds",flush=True)
             page.click("#voiceRoomLink");page.wait_for_selector("iframe[name=voice-booth]")
-            booth=page.frame(name="voice-booth");booth.locator("details summary").click();page.once("dialog",lambda dialog:dialog.accept());booth.click("#forget")
+            booth=page.frame(name="voice-booth");booth.get_by_text("Voice settings",exact=True).click();page.once("dialog",lambda dialog:dialog.accept());booth.click("#forget")
             expect(booth.locator("#setup")).to_be_visible()
             assert voice.profile() is None
             print("Reference deletion verified",flush=True)
